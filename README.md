@@ -1,8 +1,8 @@
-# Auth API Sample
+# AuthKit
 
-Uma API de autenticação e autorização construída em **Java 21 + Spring Boot**, aplicando **Clean Architecture**, **Arquitetura Hexagonal (Ports & Adapters)** e princípios de **Domain-Driven Design (DDD)**.
+An authentication and authorization API built with **Java 21 + Spring Boot**, applying **Clean Architecture**, **Hexagonal Architecture (Ports & Adapters)** and **Domain-Driven Design (DDD)** principles.
 
-O projeto nasceu como o módulo de autenticação de uma plataforma financeira maior, e foi extraído aqui como um **sample/portfólio** para demonstrar como estruturar uma API de auth robusta, segura e desacoplada de frameworks.
+The project started as the authentication module of a larger financial platform and was extracted here as a **sample/portfolio project** to demonstrate how to structure an auth API that is robust, secure and decoupled from frameworks.
 
 <p>
   <img src="https://img.shields.io/badge/Java-21-orange?logo=openjdk&logoColor=white" alt="Java 21"/>
@@ -16,36 +16,36 @@ O projeto nasceu como o módulo de autenticação de uma plataforma financeira m
 
 ---
 
-## Sumário
+## Table of contents
 
-- [Sobre o projeto](#sobre-o-projeto)
-- [Arquitetura](#arquitetura)
-- [Stack tecnológica](#stack-tecnológica)
-- [Funcionalidades](#funcionalidades)
-- [Estrutura de pastas](#estrutura-de-pastas)
+- [About the project](#about-the-project)
+- [Architecture](#architecture)
+- [Tech stack](#tech-stack)
+- [Features](#features)
+- [Folder structure](#folder-structure)
 - [Endpoints](#endpoints)
-- [Segurança](#segurança)
-- [Como executar localmente](#como-executar-localmente)
-- [Documentação da API](#documentação-da-api)
+- [Security](#security)
+- [Running locally](#running-locally)
+- [API documentation](#api-documentation)
 - [CI/CD](#cicd)
-- [Licença](#licença)
+- [License](#license)
 
 ---
 
-## Sobre o projeto
+## About the project
 
-O **Auth API Sample** implementa um fluxo completo de autenticação stateless com **JWT + Refresh Token rotativo**, cadastro com **verificação de e-mail via código OTP**, controle de sessões (revogação individual) e **autorização baseada em papéis (RBAC)** com uma anotação customizada.
+**AuthKit** implements a complete stateless authentication flow with **JWT + rotating refresh tokens**, sign-up with **email verification via OTP code**, session control (individual revocation) and **role-based access control (RBAC)** through a custom annotation.
 
-O foco do projeto não é só "fazer login funcionar", mas mostrar como organizar uma API real:
+The goal is not just to "make login work", but to show how to organize a real-world API:
 
-- Regras de negócio isoladas de qualquer detalhe de framework (Spring, JPA, JWT etc. são só *detalhes de infraestrutura*);
-- Casos de uso explícitos (`UseCase` por operação), fáceis de testar e de ler;
-- Segurança pensada de ponta a ponta (cookies `httpOnly`, hashing de tokens, CSRF, bcrypt configurável);
-- Pipeline de CI/CD com build, análise estática (CodeQL) e scan de vulnerabilidades de container (Grype).
+- Business rules isolated from any framework detail (Spring, JPA, JWT, etc. are just *infrastructure details*);
+- Explicit use cases (one `UseCase` per operation) that are easy to test and read;
+- Security considered end to end (`httpOnly` cookies, token hashing, CSRF, configurable bcrypt);
+- CI/CD pipeline with build, static analysis (CodeQL) and container vulnerability scanning (Grype).
 
-## Arquitetura
+## Architecture
 
-O projeto é um **multi-módulo Maven** dividido em duas responsabilidades bem separadas, seguindo Clean Architecture / Ports & Adapters:
+The project is a **multi-module Maven** build split into two clearly separated responsibilities, following Clean Architecture / Ports & Adapters:
 
 ```mermaid
 flowchart TB
@@ -55,159 +55,165 @@ flowchart TB
         Config --> Adapters["Adapters (in / out)"]
     end
 
-    subgraph core["core — Domínio + Casos de Uso"]
+    subgraph core["core — Domain + Use Cases"]
         direction TB
-        Domain["domain — Entidades ricas (User, RefreshToken...)"]
+        Domain["domain — Rich entities (User, RefreshToken...)"]
         Application["application — Use Cases (port/in) + Services"]
-        PortOut["port/out — Contratos de persistência / infra"]
+        PortOut["port/out — Persistence / infrastructure contracts"]
         Application --> Domain
         Application --> PortOut
     end
 
-    Adapters -- "implementa port/in e port/out" --> core
+    Adapters -- "implements port/in and port/out" --> core
 ```
 
-- **`core`** — módulo puro em Java (sem Spring), contendo o domínio (`domain`), as regras de negócio (`application/service`) e os contratos (`port/in` para casos de uso e `port/out` para infraestrutura). Só depende do Lombok.
-- **`framework`** — módulo Spring Boot responsável por *implementar* os contratos definidos no `core`: controllers REST, adapters JPA, geração/validação de JWT, envio de e-mail, configuração de segurança, tratamento global de exceções etc.
+- **`core`** — pure Java module (no Spring) containing the domain (`domain`), the business rules (`application/service`) and the contracts (`port/in` for use cases and `port/out` for infrastructure). It depends only on Lombok.
+- **`framework`** — Spring Boot module responsible for *implementing* the contracts defined in `core`: REST controllers, JPA adapters, JWT generation/validation, email delivery, security configuration, global exception handling, etc.
 
-Essa separação garante que as regras de autenticação (ex.: "refresh token expirado deve ser revogado", "e-mail precisa estar verificado para logar") não conheçam Spring, banco de dados ou HTTP — elas podem ser testadas isoladamente e até migradas para outro framework sem reescrever a lógica de negócio.
+This separation ensures that authentication rules (e.g. "an expired refresh token must be revoked", "the email must be verified before signing in") know nothing about Spring, the database or HTTP. They can be tested in isolation and even moved to another framework without rewriting the business logic.
 
-## Stack tecnológica
+## Tech stack
 
-| Categoria             | Tecnologia                                                        |
-|------------------------|--------------------------------------------------------------------|
-| Linguagem              | Java 21                                                            |
-| Framework              | Spring Boot 4.1 (Web MVC, Data JPA, Validation, Mail, Actuator)    |
-| Segurança              | Spring Security, JWT (`java-jwt` / Auth0), BCrypt, SHA-256          |
-| Banco de dados         | PostgreSQL 18                                                      |
-| ORM                    | Hibernate / Spring Data JPA                                        |
-| Templates de e-mail    | Thymeleaf                                                          |
-| Documentação de API    | springdoc-openapi + Scalar UI                                     |
-| Build                  | Maven (multi-módulo)                                               |
-| Containerização        | Docker (multi-stage build)                                         |
-| CI/CD                  | GitHub Actions (CI, CodeQL, Grype, Deploy)                          |
-| Boilerplate            | Lombok                                                             |
+| Category          | Technology                                                      |
+|-------------------|-----------------------------------------------------------------|
+| Language          | Java 21                                                         |
+| Framework         | Spring Boot 4.1 (Web MVC, Data JPA, Validation, Mail, Actuator) |
+| Security          | Spring Security, JWT (`java-jwt` / Auth0), BCrypt, SHA-256      |
+| Database          | PostgreSQL 18                                                   |
+| ORM               | Hibernate / Spring Data JPA                                     |
+| Email templates   | Thymeleaf                                                       |
+| API documentation | springdoc-openapi + Scalar UI                                   |
+| Build             | Maven (multi-module)                                            |
+| Containerization  | Docker (multi-stage build)                                      |
+| CI/CD             | GitHub Actions (CI, CodeQL, Grype, Deploy)                      |
+| Boilerplate       | Lombok                                                          |
 
-## Funcionalidades
+## Features
 
-- **Cadastro (Sign Up)** com hashing de senha (BCrypt) e envio de **código OTP** por e-mail para verificação de conta.
-- **Verificação de e-mail** com o código OTP, ativando a conta e liberando a configuração obrigatória do MFA.
-- **MFA obrigatório com TOTP** (Google Authenticator, Microsoft Authenticator, Authy...): login em duas etapas, QR code para vincular o app, códigos de recuperação de uso único, proteção contra replay e bloqueio após 5 códigos errados. Veja [docs/mfa-totp.md](docs/mfa-totp.md).
-- **Reset de MFA pelo admin** para quem perdeu o celular e os códigos de recuperação, com auditoria, revogação de sessões e aviso por e-mail.
-- **Login (Sign In)** em duas etapas (senha + código TOTP), com geração de **Access Token (JWT)** de curta duração e **Refresh Token** de longa duração, entregues via cookies `httpOnly`/`secure`/`SameSite=Strict`.
-- **Refresh de sessão** com rotação e validação de refresh token contra hash armazenado no banco.
-- **Logout** com revogação do refresh token atual.
-- **Revogação de sessão específica** (`DELETE /sessions/revoke/{sessionId}`), permitindo ao usuário encerrar sessões individuais (ex.: "sair de outro dispositivo").
-- **Autorização por papéis (RBAC)** com uma anotação própria `@RequiredRole(...)`, resolvida por um `AuthorizationManager` customizado registrado via `@EnableMethodSecurity` — sem depender apenas do `@PreAuthorize` com SpEL.
-- **Notificações por e-mail** de novo login (com IP e dispositivo) e de conta criada, usando templates Thymeleaf.
-- **Tratamento global de exceções** (`@RestControllerAdvice`) com payload de erro padronizado, incluindo os pontos de entrada de autenticação/autorização do Spring Security (`AuthenticationEntryPoint` / `AccessDeniedHandler`).
+- **Sign up** with password hashing (BCrypt) and an **OTP code** sent by email for account verification.
+- **Email verification** with the OTP code, activating the account and unlocking the mandatory MFA setup.
+- **Mandatory TOTP MFA** (Google Authenticator, Microsoft Authenticator, Authy...): two-step login, QR code to link the app, single-use recovery codes, replay protection and lockout after 5 wrong codes. See [docs/mfa-totp.md](docs/mfa-totp.md) (in Portuguese).
+- **MFA reset by an admin** for users who lost both their phone and recovery codes, with auditing, session revocation and an email notice.
+- **Two-step sign in** (password + TOTP code), issuing a short-lived **access token (JWT)** and a long-lived **refresh token**, delivered through `httpOnly`/`secure`/`SameSite=Strict` cookies.
+- **Password reset** with a code sent by email.
+- **Session refresh** with rotation and validation of the refresh token against the hash stored in the database.
+- **Logout** with revocation of the current refresh token.
+- **Specific session revocation** (`DELETE /sessions/revoke/{sessionId}`), allowing users to end individual sessions (e.g. "sign out of another device").
+- **Role-based access control (RBAC)** with a custom `@RequiredRole(...)` annotation, resolved by a custom `AuthorizationManager` registered via `@EnableMethodSecurity`, without relying solely on `@PreAuthorize` with SpEL.
+- **Email notifications** for new logins (with IP and device) and account creation, using Thymeleaf templates.
+- **Global exception handling** (`@RestControllerAdvice`) with a standardized error payload, including Spring Security's authentication/authorization entry points (`AuthenticationEntryPoint` / `AccessDeniedHandler`).
 
-## Estrutura de pastas
+## Folder structure
 
 ```
-auth-api-sample/
-├── core/                         # Domínio + regras de negócio (framework-agnostic)
-│   └── src/main/java/com/auth/core/
+authkit/
+├── core/                              # Domain + business rules (framework-agnostic)
+│   └── src/main/java/com/auth/api/core/
 │       ├── auth/
-│       │   ├── domain/            # RefreshToken, EmailVerificationToken
+│       │   ├── domain/                # RefreshToken, EmailVerificationToken...
 │       │   └── application/
-│       │       ├── port/in/       # Use Cases (SignIn, SignUp, RefreshToken...)
-│       │       ├── port/out/      # Contratos de persistência/infra
-│       │       └── service/       # Implementação das regras de negócio
-│       ├── userDomain/
-│       │   ├── domain/            # User
-│       │   └── application/       # Use Cases + Services de usuário
-│       └── shared/                # Exceptions, enums (Roles), e-mail, transação
+│       │       ├── port/in/           # Use cases (SignIn, SignUp, RefreshToken...)
+│       │       ├── port/out/          # Persistence/infrastructure contracts
+│       │       └── service/           # Business rule implementations
+│       ├── user/
+│       │   ├── domain/                # User
+│       │   └── application/           # User use cases + services
+│       └── shared/                    # Exceptions, enums (Roles), email, transaction
 │
-└── framework/                    # Camada de infraestrutura (Spring Boot)
+└── framework/                         # Infrastructure layer (Spring Boot)
     └── src/main/java/com/auth/api/framework/
         ├── auth/
-        │   ├── adapter/port/in/web/   # AuthController, SessionController
-        │   ├── adapter/port/out/      # Adapters JPA (RefreshToken, EmailVerification)
-        │   └── utils/                 # JWT, hashing, BCrypt, geração de tokens
-        ├── userDomain/                      # UserController + adapters de persistência
+        │   ├── adapter/port/in/web/   # AuthController, SessionController, MfaController...
+        │   ├── adapter/port/out/      # JPA adapters (RefreshToken, EmailVerification...)
+        │   ├── config/                # Use case beans
+        │   └── utils/                 # JWT, hashing, BCrypt, token generation
+        ├── user/                      # UserController + persistence adapters
         └── shared/
-            ├── config/security/       # SecurityConfig, SecurityFilter, RBAC custom
-            ├── config/openApi/        # Configuração do Swagger/Scalar
-            └── handler/                # GlobalExceptionHandler
+            ├── config/security/       # SecurityConfig, SecurityFilter, custom RBAC
+            ├── config/openApi/        # Swagger/Scalar configuration
+            └── handler/               # GlobalExceptionHandler
 ```
 
 ## Endpoints
 
-Todas as rotas usam o prefixo de contexto `/api/v1`.
+All routes use the `/api/v1` context path.
 
-| Método   | Rota                              | Descrição                                             | Autenticação |
-|----------|------------------------------------|--------------------------------------------------------|:------------:|
-| `POST`   | `/auth/sign-up`                    | Cria um usuário e envia código OTP por e-mail          | Pública      |
-| `POST`   | `/auth/verify-email`               | Verifica o código OTP e devolve o desafio de setup do MFA | Pública      |
-| `POST`   | `/auth/sign-in`                    | Valida a senha e devolve um desafio MFA (`mfaToken`)    | Pública      |
-| `POST`   | `/auth/mfa/totp/setup`             | Gera o segredo TOTP e o QR code do autenticador         | `mfaToken`   |
-| `POST`   | `/auth/mfa/totp/setup/confirm`     | Confirma o 1º código, ativa o MFA e cria a sessão       | `mfaToken`   |
-| `POST`   | `/auth/mfa/totp/verify`            | Valida o código TOTP e cria a sessão                    | `mfaToken`   |
-| `POST`   | `/auth/mfa/recovery`               | Login com código de recuperação                         | `mfaToken`   |
-| `POST`   | `/admin/users/{userId}/mfa/reset`  | Reseta o MFA de quem perdeu o celular e os códigos      | JWT + ADMIN + CSRF |
-| `POST`   | `/sessions/refresh`                | Gera um novo access token a partir do refresh token     | Pública*     |
-| `POST`   | `/sessions/logout`                 | Revoga a sessão atual e limpa os cookies                | Pública*     |
-| `DELETE` | `/sessions/revoke/{sessionId}`     | Revoga uma sessão específica do usuário autenticado     | JWT          |
-| `GET`    | `/users`                           | Endpoint de exemplo restrito a `ADMIN`                  | JWT + RBAC   |
+| Method   | Route                             | Description                                               | Authentication     |
+|----------|-----------------------------------|-----------------------------------------------------------|:------------------:|
+| `POST`   | `/auth/sign-up`                   | Creates a user and sends an OTP code by email             | Public             |
+| `POST`   | `/auth/verify-email`              | Verifies the OTP code and returns the MFA setup challenge | Public             |
+| `POST`   | `/auth/sign-in`                   | Validates the password and returns an MFA challenge (`mfaToken`) | Public      |
+| `POST`   | `/auth/password/forgot`           | Sends a password reset code by email                      | Public             |
+| `POST`   | `/auth/password/verify`           | Checks whether a password reset code is valid             | Public             |
+| `POST`   | `/auth/password/reset`            | Sets a new password using a valid reset code              | Public             |
+| `POST`   | `/auth/mfa/totp/setup`            | Generates the TOTP secret and the authenticator QR code   | `mfaToken`         |
+| `POST`   | `/auth/mfa/totp/setup/confirm`    | Confirms the first code, enables MFA and creates the session | `mfaToken`      |
+| `POST`   | `/auth/mfa/totp/verify`           | Validates the TOTP code and creates the session           | `mfaToken`         |
+| `POST`   | `/auth/mfa/recovery`              | Signs in with a recovery code                             | `mfaToken`         |
+| `POST`   | `/admin/users/{userId}/mfa/reset` | Resets MFA for users who lost their phone and codes       | JWT + ADMIN + CSRF |
+| `POST`   | `/sessions/refresh`               | Issues a new access token from the refresh token          | Public*            |
+| `POST`   | `/sessions/logout`                | Revokes the current session and clears the cookies        | Public*            |
+| `DELETE` | `/sessions/revoke/{sessionId}`    | Revokes a specific session of the authenticated user      | JWT                |
+| `GET`    | `/users`                          | Sample endpoint restricted to `ADMIN`                     | JWT + RBAC         |
 
-`*` Não exigem o access token, mas dependem do refresh token válido enviado via cookie.
+`*` These do not require the access token, but depend on a valid refresh token sent via cookie.
 
-## Segurança
+## Security
 
-- **JWT (RS256, chave assimétrica)** para access token — a chave pública é exposta em `GET /api/v1/.well-known/jwks.json` (JWKS) e `GET /api/v1/.well-known/public-key.pem` para que outros serviços validem o token, com `issuer`, `subject` (id do usuário) e `role` como claim, tempo de expiração configurável.
-- **Refresh Token opaco**, gerado aleatoriamente e armazenado **apenas como hash** (nunca em texto puro) — mesmo padrão aplicado ao código OTP de verificação de e-mail.
-- **MFA TOTP obrigatório** (RFC 6238): segredo criptografado com **AES-256-GCM** (`MFA_ENCRYPTION_KEY`), desafio de login de uso único com expiração de 5 min e limite de tentativas, bloqueio de reutilização de código e códigos de recuperação armazenados só como hash. Detalhes em [docs/mfa-totp.md](docs/mfa-totp.md).
-- **BCrypt** com *strength* configurável via variável de ambiente para hashing de senha.
-- **Cookies `httpOnly` + `secure` + `SameSite=Strict`** para access e refresh tokens, mitigando XSS e CSRF na entrega dos tokens.
-- **Proteção CSRF** no modo SPA (`csrf.spa()`): cookie `XSRF-TOKEN` + header `X-XSRF-TOKEN`, com exceções apenas para os endpoints públicos de autenticação.
-- **Lock otimista** (`@Version`) em usuários, desafios MFA, segredos TOTP e códigos de recuperação: requisições concorrentes não reutilizam o mesmo desafio/código nem sobrescrevem alterações umas das outras (409).
-- **Refresh recusa usuário inativo/não verificado** e revoga a sessão, em vez de renová-la por até 30 dias.
-- Pendências de segurança conhecidas ficam em [`docs/to-do/`](docs/to-do/).
-- **Filtro de autenticação próprio** (`SecurityFilter extends OncePerRequestFilter`) que valida o JWT do cookie e popula o `SecurityContext`.
-- **RBAC declarativo customizado**: anotação `@RequiredRole(Roles.ADMIN)` interpretada por um `AuthorizationManager` registrado como interceptor de método (`AuthorizationManagerBeforeMethodInterceptor`).
-- **Tratamento centralizado de erros de autenticação/autorização**, sem vazar detalhes internos nas respostas.
+- **JWT (RS256, asymmetric key)** for the access token — the public key is exposed at `GET /api/v1/.well-known/jwks.json` (JWKS) and `GET /api/v1/.well-known/public-key.pem` so other services can validate the token, with `issuer`, `subject` (user id) and `role` as claims, and a configurable expiration time.
+- **Opaque refresh token**, randomly generated and stored **only as a hash** (never in plain text) — the same pattern is applied to the email verification OTP code.
+- **Mandatory TOTP MFA** (RFC 6238): secret encrypted with **AES-256-GCM** (`MFA_ENCRYPTION_KEY`), single-use login challenge with a 5-minute expiration and attempt limit, code reuse blocking, and recovery codes stored only as hashes. Details in [docs/mfa-totp.md](docs/mfa-totp.md) (in Portuguese).
+- **BCrypt** password hashing with a *strength* configurable through an environment variable.
+- **`httpOnly` + `secure` + `SameSite=Strict` cookies** for access and refresh tokens, mitigating XSS and CSRF in token delivery.
+- **CSRF protection** in SPA mode (`csrf.spa()`): `XSRF-TOKEN` cookie + `X-XSRF-TOKEN` header, with exceptions only for the public authentication endpoints.
+- **Optimistic locking** (`@Version`) on users, MFA challenges, TOTP secrets and recovery codes: concurrent requests cannot reuse the same challenge/code or overwrite each other's changes (409).
+- **Refresh rejects inactive/unverified users** and revokes the session instead of renewing it for up to 30 days.
+- Known security to-dos are tracked in [`docs/to-do/`](docs/to-do/).
+- **Custom authentication filter** (`SecurityFilter extends OncePerRequestFilter`) that validates the JWT from the cookie and populates the `SecurityContext`.
+- **Custom declarative RBAC**: the `@RequiredRole(Roles.ADMIN)` annotation is interpreted by an `AuthorizationManager` registered as a method interceptor (`AuthorizationManagerBeforeMethodInterceptor`).
+- **Centralized authentication/authorization error handling**, without leaking internal details in responses.
 
-## Como executar localmente
+## Running locally
 
-### Pré-requisitos
+### Prerequisites
 
 - Java 21+
-- Docker e Docker Compose
-- Conta de e-mail SMTP (ex.: Gmail com senha de app) para o envio de OTP/notificações
+- Docker and Docker Compose
+- An SMTP email account (e.g. Gmail with an app password) to send OTP codes and notifications
 
-### Passo a passo
+### Step by step
 
 ```bash
-# 1. Clone o repositório
-git clone https://github.com/gustavoventieri/auth-api-sample.git
-cd auth-api-sample
+# 1. Clone the repository
+git clone https://github.com/gustavoventieri/authkit.git
+cd authkit
 
-# 2. Configure as variáveis de ambiente
-cp framework/.env.properties.example framework/.env.properties
-# edite framework/.env.properties com suas credenciais (DB, JWT, SMTP...)
-# e adicione a chave do MFA: MFA_ENCRYPTION_KEY=$(openssl rand -base64 32)
+# 2. Configure the environment variables
+cp framework/env.properties.example framework/env.properties
+# edit framework/env.properties with your credentials (DB, JWT, SMTP...)
+# and add the MFA key: MFA_ENCRYPTION_KEY=<output of: openssl rand -base64 32>
 
-# 3. Suba o banco de dados PostgreSQL
+# 3. Start the PostgreSQL database
+# (requires DB_NAME, DB_USER, DB_PASS and DB_PORT set in your shell)
 docker compose up -d postgres
 
-# 4. Rode a aplicação (via Maven Wrapper, dentro do módulo framework)
+# 4. Run the application (via Maven Wrapper, inside the framework module)
 cd framework
 ./mvnw spring-boot:run
 ```
 
-A API sobe em `http://localhost:8080/api/v1` (porta configurável via `APP_PORT`).
+The API starts at `http://localhost:8080/api/v1` (port configurable via `APP_PORT`).
 
-Alternativamente, é possível construir e rodar tudo via Docker:
+Alternatively, you can build and run everything with Docker:
 
 ```bash
-docker build -t auth-api-sample .
-docker run --env-file framework/.env.properties -p 8080:8080 auth-api-sample
+docker build -t authkit .
+docker run --env-file framework/env.properties -p 8080:8080 authkit
 ```
 
-## Documentação da API
+## API documentation
 
-Com a aplicação em execução, a documentação interativa (Scalar UI, baseada no OpenAPI) fica disponível em:
+With the application running, the interactive documentation (Scalar UI, based on OpenAPI) is available at:
 
 ```
 http://localhost:8080/api/v1/scalar
@@ -215,13 +221,13 @@ http://localhost:8080/api/v1/scalar
 
 ## CI/CD
 
-O projeto conta com um pipeline no GitHub Actions (`.github/workflows/pipeline.yaml`), disparado a cada push na `master`, que orquestra:
+The project has a GitHub Actions pipeline (`.github/workflows/pipeline.yaml`), triggered on every push to `master`, that orchestrates:
 
-- **CI** — build da imagem Docker e execução dos testes;
-- **CodeQL** — análise estática de segurança do código;
-- **Container Security (Grype)** — scan de vulnerabilidades na imagem Docker gerada;
-- **Deploy** — publicação da aplicação.
+- **CI** — Docker image build;
+- **CodeQL** — static security analysis of the code;
+- **Container Security (Grype)** — vulnerability scan of the generated Docker image;
+- **Deploy** — final stage of the pipeline.
 
-## Licença
+## License
 
-Distribuído sob a licença MIT. Veja o arquivo [`LICENSE`](LICENSE) para mais detalhes.
+Distributed under the MIT License. See the [`LICENSE`](LICENSE) file for details.
