@@ -1,7 +1,6 @@
 package com.auth.api.framework.auth.utils.jwt;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
@@ -16,33 +15,25 @@ import java.util.Base64;
 import java.util.HexFormat;
 
 /**
- * Carrega (ou gera) o par de chaves RSA usado para assinar/validar os access tokens.
+ * Carrega o par de chaves RSA usado para assinar/validar os access tokens.
  */
+@Slf4j
 @Component
 public class JwtKeyProvider {
-
-    private static final Logger log = LoggerFactory.getLogger(JwtKeyProvider.class);
 
     private final RSAPrivateKey privateKey;
     private final RSAPublicKey publicKey;
     private final String keyId;
 
     public JwtKeyProvider(JwtProperties properties) {
+        if (isBlank(properties.privateKey())) {
+            throw new IllegalStateException("app.jwt.private-key (JWT_PRIVATE_KEY) é obrigatória. Veja docs/jwt-public-key.md");
+        }
         try {
-            if (isBlank(properties.privateKey())) {
-                log.warn("app.jwt.private-key não configurada: gerando par RSA efêmero. "
-                        + "Os tokens serão invalidados a cada restart — não use em produção.");
-                KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
-                generator.initialize(2048);
-                KeyPair pair = generator.generateKeyPair();
-                this.privateKey = (RSAPrivateKey) pair.getPrivate();
-                this.publicKey = (RSAPublicKey) pair.getPublic();
-            } else {
-                this.privateKey = parsePrivateKey(properties.privateKey());
-                this.publicKey = isBlank(properties.publicKey())
-                        ? derivePublicKey(this.privateKey)
-                        : parsePublicKey(properties.publicKey());
-            }
+            this.privateKey = parsePrivateKey(properties.privateKey());
+            this.publicKey = isBlank(properties.publicKey())
+                    ? derivePublicKey(this.privateKey)
+                    : parsePublicKey(properties.publicKey());
             this.keyId = isBlank(properties.keyId()) ? thumbprint(this.publicKey) : properties.keyId();
         } catch (GeneralSecurityException | IllegalArgumentException ex) {
             throw new IllegalStateException("Chaves JWT inválidas (esperado PEM RSA: PKCS#8 / X.509)", ex);
@@ -61,7 +52,9 @@ public class JwtKeyProvider {
         return keyId;
     }
 
-    /** Chave pública em PEM (X.509 / SubjectPublicKeyInfo). */
+    /**
+     * Chave pública em PEM (X.509 / SubjectPublicKeyInfo).
+     */
     public String publicKeyPem() {
         String base64 = Base64.getMimeEncoder(64, "\n".getBytes(StandardCharsets.US_ASCII))
                 .encodeToString(publicKey.getEncoded());
@@ -86,7 +79,9 @@ public class JwtKeyProvider {
                 .generatePublic(new RSAPublicKeySpec(crt.getModulus(), crt.getPublicExponent()));
     }
 
-    /** Aceita PEM com cabeçalhos, com "\n" literais (comum em env vars) ou só o Base64. */
+    /**
+     * Aceita PEM com cabeçalhos, com "\n" literais (comum em env vars) ou só o Base64.
+     */
     private static byte[] decodePem(String pem, String type) {
         String body = pem.replace("\\n", "\n")
                 .replace("-----BEGIN " + type + "-----", "")

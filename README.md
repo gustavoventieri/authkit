@@ -168,6 +168,7 @@ All routes use the `/api/v1` context path.
 - **CSRF protection** in SPA mode (`csrf.spa()`): `XSRF-TOKEN` cookie + `X-XSRF-TOKEN` header, with exceptions only for the public authentication endpoints.
 - **Optimistic locking** (`@Version`) on users, MFA challenges, TOTP secrets and recovery codes: concurrent requests cannot reuse the same challenge/code or overwrite each other's changes (409).
 - **Refresh rejects inactive/unverified users** and revokes the session instead of renewing it for up to 30 days.
+- **JWT public key (RS256)** for other services to validate the token via JWKS: see [docs/jwt-public-key.md](docs/jwt-public-key.md) (in Portuguese).
 - Known security to-dos are tracked in [`docs/to-do/`](docs/to-do/).
 - **Custom authentication filter** (`SecurityFilter extends OncePerRequestFilter`) that validates the JWT from the cookie and populates the `SecurityContext`.
 - **Custom declarative RBAC**: the `@RequiredRole(Roles.ADMIN)` annotation is interpreted by an `AuthorizationManager` registered as a method interceptor (`AuthorizationManagerBeforeMethodInterceptor`).
@@ -191,6 +192,7 @@ cd authkit
 # 2. Configure the environment variables
 cp framework/env.properties.example framework/env.properties
 # edit framework/env.properties with your credentials (DB, JWT, SMTP...)
+# set JWT_PRIVATE_KEY (required, see docs/jwt-public-key.md)
 # and add the MFA key: MFA_ENCRYPTION_KEY=<output of: openssl rand -base64 32>
 
 # 3. Start the PostgreSQL database
