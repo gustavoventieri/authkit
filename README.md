@@ -127,7 +127,7 @@ authkit/
         │   ├── adapter/port/out/      # JPA adapters (RefreshToken, EmailVerification...)
         │   ├── config/                # Use case beans
         │   └── utils/                 # JWT, hashing, BCrypt, token generation
-        ├── user/                      # UserController + persistence adapters
+        ├── user/                      # User persistence adapters
         └── shared/
             ├── config/security/       # SecurityConfig, SecurityFilter, custom RBAC
             ├── config/openApi/        # Swagger/Scalar configuration
@@ -154,7 +154,6 @@ All routes use the `/api/v1` context path.
 | `POST`   | `/sessions/refresh`               | Issues a new access token from the refresh token          | Public*            |
 | `POST`   | `/sessions/logout`                | Revokes the current session and clears the cookies        | Public*            |
 | `DELETE` | `/sessions/revoke/{sessionId}`    | Revokes a specific session of the authenticated user      | JWT                |
-| `GET`    | `/users`                          | Sample endpoint restricted to `ADMIN`                     | JWT + RBAC         |
 
 `*` These do not require the access token, but depend on a valid refresh token sent via cookie.
 
