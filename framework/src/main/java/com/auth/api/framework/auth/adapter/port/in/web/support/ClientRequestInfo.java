@@ -11,13 +11,12 @@ public final class ClientRequestInfo {
         return request.getHeader("User-Agent");
     }
 
+    /**
+     * Não lê o X-Forwarded-For direto: qualquer cliente pode enviá-lo. Com
+     * server.forward-headers-strategy=native o Tomcat só aplica o header quando a requisição vem de
+     * um proxy confiável (rede interna), e o resultado já chega aqui no getRemoteAddr().
+     */
     public static String ip(HttpServletRequest request) {
-        String forwarded = request.getHeader("X-Forwarded-For");
-
-        if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
-        }
-
         return request.getRemoteAddr();
     }
 }
