@@ -26,9 +26,3 @@ management:
   endpoint:
     health:
       show-details: never
-
-app:
-  jwt:
-    # Em produção a chave é obrigatória: sem ela o boot falha em vez de gerar um par efêmero
-    private-key: ${JWT_PRIVATE_KEY}
-    key-id: ${JWT_KEY_ID}
