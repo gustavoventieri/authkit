@@ -130,7 +130,7 @@ public class GlobalExceptionHandler
             AuthenticationException ex
     ) throws IOException {
 
-        buildSecurityReponse(
+        writeError(
                 response,
                 HttpStatus.UNAUTHORIZED,
                 "Authentication required",
@@ -151,7 +151,7 @@ public class GlobalExceptionHandler
                 ? "Invalid or missing CSRF token. Send the XSRF-TOKEN cookie value in the X-XSRF-TOKEN header"
                 : "You do not have permission to access this resource";
 
-        buildSecurityReponse(
+        writeError(
                 response,
                 HttpStatus.FORBIDDEN,
                 message,
@@ -188,7 +188,11 @@ public class GlobalExceptionHandler
                 );
     }
 
-    private void buildSecurityReponse(
+    /**
+     * Escreve o erro no mesmo formato do {@link ErrorResponse} para quem roda fora do
+     * DispatcherServlet (entry point, access denied handler e filtros de segurança).
+     */
+    public void writeError(
             HttpServletResponse response,
             HttpStatus status,
             String message,
