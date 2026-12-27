@@ -79,6 +79,10 @@ public record UserDomain(
                 .build();
     }
 
+    public UserDomain changeRole(RoleDomain newRole) {
+        return touch().role(newRole).build();
+    }
+
     public UserDomain updatePassword(String hashedPassword) {
         return touch().password(hashedPassword).build();
     }
