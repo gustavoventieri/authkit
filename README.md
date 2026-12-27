@@ -165,6 +165,7 @@ All routes use the `/api/v1` context path.
 |----------|-----------------------------------|-----------------------------------------------------------|:------------------:|
 | `POST`   | `/auth/sign-up`                   | Creates a user and sends an OTP code by email             | Public             |
 | `POST`   | `/auth/verify-email`              | Verifies the OTP code and returns the MFA setup challenge | Public             |
+| `POST`   | `/auth/verify-email/resend`       | Sends a new verification code to an unverified account    | Public             |
 | `POST`   | `/auth/sign-in`                   | Validates the password and returns an MFA challenge (`mfaToken`) | Public      |
 | `POST`   | `/auth/password/forgot`           | Sends a password reset code by email                      | Public             |
 | `POST`   | `/auth/password/verify`           | Checks whether a password reset code is valid             | Public             |
@@ -298,6 +299,7 @@ Every value comes from environment variables (or `framework/env.properties`, imp
 | `MFA_CHALLENGE_EXPIRATION_TIME` | MFA challenge lifetime (e.g. `5m`) |
 | `MFA_CHALLENGE_MAX_ATTEMPTS` | Wrong codes accepted per MFA challenge |
 | `EMAIL_CODE_EXPIRATION_TIME` | Lifetime of email codes (verification and password reset) |
+| `EMAIL_CODE_RESEND_INTERVAL` | Minimum interval between two verification codes for the same account (e.g. `60s`) |
 | `BCRYPT_FACTOR` | BCrypt strength |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | SMTP server |
 | `MFA_ENCRYPTION_KEY` | AES-256 key (Base64, 32 bytes) encrypting the TOTP secrets |

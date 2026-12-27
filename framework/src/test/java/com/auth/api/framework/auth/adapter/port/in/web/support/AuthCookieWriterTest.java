@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class AuthCookieWriterTest {
 
     private final JwtProperties jwt = new JwtProperties(null, null, null, "issuer", Duration.ofMinutes(5));
-    private final TokenPolicy policy = new TokenPolicy(Duration.ofDays(30), Duration.ofMinutes(5), 5, Duration.ofMinutes(10));
+    private final TokenPolicy policy = new TokenPolicy(Duration.ofDays(30), Duration.ofMinutes(5), 5, Duration.ofMinutes(10), Duration.ofSeconds(60));
 
     @Test
     void cookiesAreHostOnlyWithoutADomain() {

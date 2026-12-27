@@ -9,6 +9,7 @@ public final class SecurityEndpoints {
             "/auth/sign-in",
             "/auth/sign-up",
             "/auth/verify-email",
+            "/auth/verify-email/resend",
             "/auth/password/forgot",
             "/auth/password/verify",
             "/auth/password/reset",
@@ -36,6 +37,7 @@ public final class SecurityEndpoints {
             "/auth/sign-in",
             "/auth/sign-up",
             "/auth/verify-email",
+            "/auth/verify-email/resend",
             "/auth/password/forgot",
             "/auth/password/verify",
             "/auth/password/reset",
@@ -51,6 +53,7 @@ public final class SecurityEndpoints {
         return path.equals("/auth/sign-in")
                 || path.equals("/auth/sign-up")
                 || path.equals("/auth/verify-email")
+                || path.equals("/auth/verify-email/resend")
                 || path.equals("/auth/password/forgot")
                 || path.equals("/auth/password/verify")
                 || path.equals("/auth/password/reset")
