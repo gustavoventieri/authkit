@@ -1,0 +1,22 @@
+# Perfil de desenvolvimento: logs verbosos e documentação da API liberada.
+spring:
+  jpa:
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+  web:
+    error:
+      include-message: always
+
+springdoc:
+  api-docs:
+    enabled: true
+  scalar:
+    enabled: true
+
+management:
+  endpoint:
+    health:
+      show-details: always
