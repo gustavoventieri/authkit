@@ -8,6 +8,8 @@ import com.auth.api.framework.shared.config.security.annotations.RequiredRole;
 import com.auth.api.framework.shared.dto.response.ControllerResponseDTO;
 import com.auth.api.framework.shared.handler.dto.ErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import com.auth.api.framework.shared.config.openApi.OpenApiConfiguration;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -34,6 +36,8 @@ public class AdminMfaController {
     }
 
     @PostMapping("/{userId}/mfa/reset")
+    @SecurityRequirement(name = OpenApiConfiguration.ACCESS_TOKEN_COOKIE)
+    @SecurityRequirement(name = OpenApiConfiguration.CSRF_HEADER)
     @RequiredRole({Roles.ADMIN})
     @Operation(
             summary = "Reset a user's MFA (admin)",

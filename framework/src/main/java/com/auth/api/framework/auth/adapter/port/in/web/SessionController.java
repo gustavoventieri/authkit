@@ -9,6 +9,8 @@ import com.auth.api.framework.shared.dto.response.ControllerResponseDTO;
 import com.auth.api.framework.shared.handler.dto.ErrorResponse;
 import com.auth.api.core.shared.exception.BusinessException;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import com.auth.api.framework.shared.config.openApi.OpenApiConfiguration;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -140,6 +142,8 @@ public class SessionController {
     }
 
     @DeleteMapping("/revoke/{sessionId}")
+    @SecurityRequirement(name = OpenApiConfiguration.ACCESS_TOKEN_COOKIE)
+    @SecurityRequirement(name = OpenApiConfiguration.CSRF_HEADER)
     @Operation(
             summary = "Revoke session",
             description = "Revoke a specific session belonging to the authenticated user."
