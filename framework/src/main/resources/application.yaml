@@ -84,6 +84,9 @@ server:
   forward-headers-strategy: native
 
 app:
+  cors:
+    # Lista separada por vírgula, ex.: http://localhost:3000,https://app.example.com
+    allowed-origins: ${CORS_ALLOWED_ORIGINS}
   openapi:
     title: ${APP_NAME}
     contact-name: ${APP_CONTACT_NAME}

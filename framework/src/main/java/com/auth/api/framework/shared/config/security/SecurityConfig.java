@@ -2,6 +2,7 @@ package com.auth.api.framework.shared.config.security;
 
 import com.auth.api.framework.shared.handler.GlobalExceptionHandler;
 import org.springframework.context.annotation.Bean;
+import org.springframework.security.config.Customizer;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -31,6 +32,7 @@ public class SecurityConfig {
     ) throws Exception {
 
         return http
+                .cors(Customizer.withDefaults())
                 // spa(): cookie XSRF-TOKEN legível pelo JS + aceita o valor cru do cookie no header
                 // X-XSRF-TOKEN (padrão do axios/Angular). Sem isso, o handler XOR padrão do
                 // Spring Security 6+ recusava o header e todo POST/DELETE autenticado dava 403.
