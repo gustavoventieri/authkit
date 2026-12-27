@@ -75,7 +75,7 @@ public class UpdateResetPasswordService implements UpdateResetPasswordUseCase {
             emailPort.send(
                     new EmailMessage(
                             updatedUser.email(),
-                            "Sua senha foi alterada",
+                            "Your password was changed",
                             emailTemplateUseCase.buildPasswordChangedEmail(updatedUser.name())
                     )
             );

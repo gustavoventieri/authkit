@@ -6,7 +6,6 @@ import org.springframework.stereotype.Service;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
 
-import java.time.format.DateTimeFormatter;
 
 @Service
 public class ThymeleafEmailTemplateService
@@ -157,9 +156,6 @@ public class ThymeleafEmailTemplateService
     ) {
 
         Context context = newContext();
-
-        DateTimeFormatter formatter =
-                DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm");
 
         context.setVariable(
                 "name",

@@ -5,8 +5,10 @@ import com.auth.api.core.shared.email.EmailPort;
 import com.auth.api.core.shared.email.EmailTemplateUseCase;
 import com.auth.api.core.user.domain.UserDomain;
 
-import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 
 /**
  * Envia o e-mail de "novo acesso". Disparado apenas quando o login é concluído
@@ -14,8 +16,9 @@ import java.time.format.DateTimeFormatter;
  */
 public class SignInNotifier {
 
+    // Ex.: "Jan 5, 2026 at 14:30 UTC" — UTC explícito para não depender do fuso do servidor
     private static final DateTimeFormatter LOGIN_DATE_FORMAT =
-            DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm");
+            DateTimeFormatter.ofPattern("MMM d, yyyy 'at' HH:mm 'UTC'", Locale.ENGLISH);
 
     private final EmailPort emailPort;
     private final EmailTemplateUseCase emailTemplateUseCase;
@@ -34,7 +37,7 @@ public class SignInNotifier {
                                 user.name(),
                                 device,
                                 ip,
-                                LocalDateTime.now().format(LOGIN_DATE_FORMAT)
+                                ZonedDateTime.now(ZoneOffset.UTC).format(LOGIN_DATE_FORMAT)
                         )
                 )
         );

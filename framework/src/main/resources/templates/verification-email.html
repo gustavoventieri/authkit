@@ -1,16 +1,16 @@
 <!DOCTYPE html>
-<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <th:block th:replace="~{fragments/email-layout :: head-meta}"></th:block>
-    <title>Verifique seu e-mail</title>
+    <title>Verify your email</title>
     <style th:replace="~{fragments/email-layout :: styles}"></style>
 </head>
 
 <body class="bg-page" style="margin:0; padding:0; background-color:#f4f4f5;">
 
-<!-- Preheader (texto exibido na prévia da caixa de entrada) -->
+<!-- Preheader (text shown in the inbox preview) -->
 <div style="display:none; max-height:0; max-width:0; overflow:hidden; opacity:0; mso-hide:all; font-size:1px; line-height:1px; color:#f4f4f5;">
-    Use o código de verificação para confirmar seu e-mail. Válido por 10 minutos.
+    Use the verification code to confirm your email. Valid for 10 minutes.
     &#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;
 </div>
 
@@ -24,7 +24,7 @@
                    style="max-width:600px; background-color:#ffffff; border-radius:16px; overflow:hidden;
                           box-shadow:0 1px 3px rgba(0,0,0,0.06);">
 
-                <tr th:replace="~{fragments/email-layout :: header('Verificação de e-mail')}"></tr>
+                <tr th:replace="~{fragments/email-layout :: header('Email verification')}"></tr>
 
                 <tr>
                     <td class="px content" style="padding:40px; font-family:Arial, Helvetica, sans-serif;">
@@ -32,17 +32,17 @@
                         <span style="display:inline-block; padding:6px 12px; border-radius:999px;
                                      background-color:#ecfdf5; color:#047857; font-size:11px; font-weight:700;
                                      letter-spacing:.8px;">
-                            VERIFICAÇÃO
+                            VERIFICATION
                         </span>
 
                         <h1 class="h1 text-strong"
                             style="margin:20px 0 12px; font-size:26px; line-height:1.3; font-weight:700; color:#18181b;">
-                            Confirme seu endereço de e-mail
+                            Confirm your email address
                         </h1>
 
                         <p class="text-body" style="margin:0 0 28px; font-size:15px; line-height:1.7; color:#52525b;">
-                            Para concluir a verificação da sua conta na [[${appName}]],
-                            digite o código abaixo na aplicação.
+                            To finish verifying your [[${appName}]] account,
+                            enter the code below in the app.
                         </p>
 
                         <!-- OTP -->
@@ -54,7 +54,7 @@
                                     <div class="text-muted"
                                          style="font-size:11px; font-weight:700; color:#71717a;
                                                 text-transform:uppercase; letter-spacing:1.2px;">
-                                        Seu código de verificação
+                                        Your verification code
                                     </div>
                                     <div class="otp text-strong" th:text="${otpCode}"
                                          style="margin-top:16px; font-family:'Courier New', Courier, monospace;
@@ -63,15 +63,15 @@
                                         000000
                                     </div>
                                     <div class="text-muted" style="margin-top:18px; font-size:12px; color:#71717a;">
-                                        Expira em <strong>10 minutos</strong>
+                                        Expires in <strong>10 minutes</strong>
                                     </div>
                                 </td>
                             </tr>
                         </table>
 
                         <p class="text-muted" style="margin:28px 0 0; font-size:13px; line-height:1.6; color:#71717a;">
-                            Se você não criou uma conta na [[${appName}]], pode ignorar esta mensagem
-                            com segurança. Nunca compartilhe este código com ninguém.
+                            If you did not create an account on [[${appName}]], you can safely ignore
+                            this message. Never share this code with anyone.
                         </p>
 
                     </td>
