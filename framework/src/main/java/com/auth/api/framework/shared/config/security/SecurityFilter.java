@@ -1,9 +1,8 @@
 package com.auth.api.framework.shared.config.security;
 
-import com.auth.api.core.auth.application.port.in.accessToken.ExtractRoleFromAccessTokenUseCase;
-import com.auth.api.core.auth.application.port.in.accessToken.ExtractUserIdFromAccessTokenUseCase;
-import com.auth.api.core.auth.application.port.in.accessToken.ValidateAccessTokenUseCase;
-import com.auth.api.core.shared.enumerated.Roles;
+import com.auth.api.core.auth.application.port.in.accessToken.VerifyAccessTokenUseCase;
+import com.auth.api.core.auth.domain.AccessTokenClaims;
+import com.auth.api.framework.auth.adapter.port.in.web.support.AuthCookieWriter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
@@ -22,40 +21,18 @@ import java.util.Collections;
 @Component
 public class SecurityFilter extends OncePerRequestFilter {
 
-    private final static String ACCESS_TOKEN_NAME = "access_token";
+    private final VerifyAccessTokenUseCase verifyAccessTokenUseCase;
 
-    private final ValidateAccessTokenUseCase validateAccessTokenUseCase;
-    private final ExtractUserIdFromAccessTokenUseCase extractUserIdFromAccessTokenUseCase;
-    private final ExtractRoleFromAccessTokenUseCase extractRoleFromAccessTokenUseCase;
-
-
-    public SecurityFilter(
-            ValidateAccessTokenUseCase validateAccessTokenUseCase,
-            ExtractUserIdFromAccessTokenUseCase extractUserIdFromAccessTokenUseCase,
-            ExtractRoleFromAccessTokenUseCase extractRoleFromAccessTokenUseCase
-    ) {
-        this.validateAccessTokenUseCase = validateAccessTokenUseCase;
-        this.extractUserIdFromAccessTokenUseCase = extractUserIdFromAccessTokenUseCase;
-        this.extractRoleFromAccessTokenUseCase = extractRoleFromAccessTokenUseCase;
+    public SecurityFilter(VerifyAccessTokenUseCase verifyAccessTokenUseCase) {
+        this.verifyAccessTokenUseCase = verifyAccessTokenUseCase;
     }
-
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
-        String token = this.getAccessToken(request);
-        boolean tokenIsValid = validateAccessTokenUseCase.execute(token);
+        // Uma única verificação do JWT; token inválido segue sem autenticação (401 no entry point)
+        verifyAccessTokenUseCase.execute(getAccessToken(request))
+                .ifPresent(SecurityFilter::authenticate);
 
-        if (tokenIsValid) {
-            String userId = extractUserIdFromAccessTokenUseCase.execute(token);
-            Roles role = extractRoleFromAccessTokenUseCase.execute(token);
-
-            Collection<SimpleGrantedAuthority> grantedRoles = Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + role.name()));
-
-            UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(userId, null, grantedRoles);
-
-            SecurityContextHolder.getContext().setAuthentication(authentication);
-
-        }
         filterChain.doFilter(request, response);
     }
 
@@ -69,6 +46,15 @@ public class SecurityFilter extends OncePerRequestFilter {
     }
 
 
+    private static void authenticate(AccessTokenClaims claims) {
+        Collection<SimpleGrantedAuthority> grantedRoles =
+                Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + claims.role().name()));
+
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(claims.userId(), null, grantedRoles)
+        );
+    }
+
     private String getAccessToken(HttpServletRequest request) {
 
         Cookie[] cookies = request.getCookies();
@@ -78,7 +64,7 @@ public class SecurityFilter extends OncePerRequestFilter {
         }
 
         for (Cookie cookie : cookies) {
-            if (ACCESS_TOKEN_NAME.equals(cookie.getName())) {
+            if (AuthCookieWriter.ACCESS_TOKEN_NAME.equals(cookie.getName())) {
                 return cookie.getValue();
             }
         }
