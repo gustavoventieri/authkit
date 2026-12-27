@@ -19,4 +19,12 @@ public interface PermissionPersistencePort {
 
     /** Remove a permission e, em cascata, as atribuições a usuários e links. */
     void deleteById(Long id);
+
+    /** Permissions concedidas ao usuário, em ordem alfabética. */
+    List<PermissionDomain> findByUserId(String userId);
+
+    /** Idempotente: conceder de novo uma permission que o usuário já tem não faz nada. */
+    void grantToUser(String userId, Long permissionId);
+
+    void revokeFromUser(String userId, Long permissionId);
 }

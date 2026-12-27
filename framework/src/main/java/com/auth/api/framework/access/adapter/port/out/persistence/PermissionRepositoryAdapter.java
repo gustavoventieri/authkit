@@ -6,6 +6,7 @@ import com.auth.api.framework.access.adapter.cast.PermissionCast;
 import com.auth.api.framework.access.adapter.port.out.persistence.repository.SpringPermissionDataRepository;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -49,5 +50,24 @@ public class PermissionRepositoryAdapter implements PermissionPersistencePort {
     @Override
     public void deleteById(Long id) {
         springPermissionDataRepository.deleteById(id);
+    }
+
+    @Override
+    public List<PermissionDomain> findByUserId(String userId) {
+        return springPermissionDataRepository.findByUserId(userId).stream()
+                .map(PermissionCast::toDomain)
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public void grantToUser(String userId, Long permissionId) {
+        springPermissionDataRepository.grantToUser(userId, permissionId);
+    }
+
+    @Override
+    @Transactional
+    public void revokeFromUser(String userId, Long permissionId) {
+        springPermissionDataRepository.revokeFromUser(userId, permissionId);
     }
 }
