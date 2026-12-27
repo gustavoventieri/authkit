@@ -1,9 +1,11 @@
 package com.auth.api.framework.auth.adapter.port.in.web;
 
 import com.auth.api.core.auth.application.dto.response.AuthResponse;
+import com.auth.api.core.auth.application.port.in.refreshToken.ListSessionsUseCase;
 import com.auth.api.core.auth.application.port.in.refreshToken.RenewRefreshTokenUseCase;
 import com.auth.api.core.auth.application.port.in.refreshToken.RevokeRefreshTokenUseCase;
 import com.auth.api.core.auth.application.port.in.sign.SignOutUseCase;
+import com.auth.api.framework.auth.adapter.dto.response.SessionResponseDTO;
 import com.auth.api.framework.auth.adapter.port.in.web.support.AuthCookieWriter;
 import com.auth.api.framework.shared.dto.response.ControllerResponseDTO;
 import com.auth.api.framework.shared.handler.dto.ErrorResponse;
@@ -24,6 +26,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/sessions")
 @Tag(name = "Session Controller")
@@ -33,17 +37,63 @@ public class SessionController {
     private final RevokeRefreshTokenUseCase revokeRefreshTokenUseCase;
     private final SignOutUseCase signOutUseCase;
     private final AuthCookieWriter authCookieWriter;
+    private final ListSessionsUseCase listSessionsUseCase;
 
     public SessionController(
             RenewRefreshTokenUseCase renewRefreshTokenUseCase,
             RevokeRefreshTokenUseCase revokeRefreshTokenUseCase,
             SignOutUseCase signOutUseCase,
-            AuthCookieWriter authCookieWriter
+            AuthCookieWriter authCookieWriter,
+            ListSessionsUseCase listSessionsUseCase
     ) {
         this.renewRefreshTokenUseCase = renewRefreshTokenUseCase;
         this.revokeRefreshTokenUseCase = revokeRefreshTokenUseCase;
         this.signOutUseCase = signOutUseCase;
         this.authCookieWriter = authCookieWriter;
+        this.listSessionsUseCase = listSessionsUseCase;
+    }
+
+    @GetMapping
+    @SecurityRequirement(name = OpenApiConfiguration.ACCESS_TOKEN_COOKIE)
+    @Operation(
+            summary = "List sessions",
+            description = "List the active sessions (devices) of the authenticated user. "
+                    + "The session making the request is flagged as current."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Active sessions, newest first"
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "Not authenticated",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(
+                                    implementation = ErrorResponse.class
+                            )
+                    )
+            )
+    })
+    public ResponseEntity<ControllerResponseDTO<List<SessionResponseDTO>>> listSessions(
+            Authentication authentication
+    ) {
+        // O SecurityFilter guarda o sid do access token nos details
+        String currentSessionId = authentication.getDetails() instanceof String sid ? sid : null;
+
+        List<SessionResponseDTO> sessions = listSessionsUseCase
+                .execute(authentication.getName(), currentSessionId)
+                .stream()
+                .map(SessionResponseDTO::from)
+                .toList();
+
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(new ControllerResponseDTO<>(
+                        "Sessions listed successfully",
+                        sessions
+                ));
     }
 
     @PostMapping("/refresh")

@@ -73,9 +73,12 @@ public class SecurityFilter extends OncePerRequestFilter {
         Collection<SimpleGrantedAuthority> grantedRoles =
                 Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + claims.role().name()));
 
-        SecurityContextHolder.getContext().setAuthentication(
-                new UsernamePasswordAuthenticationToken(claims.userId(), null, grantedRoles)
-        );
+        UsernamePasswordAuthenticationToken authentication =
+                new UsernamePasswordAuthenticationToken(claims.userId(), null, grantedRoles);
+        // O principal continua sendo o userId; o sid vai nos details para quem precisa da sessão atual
+        authentication.setDetails(claims.sessionId());
+
+        SecurityContextHolder.getContext().setAuthentication(authentication);
     }
 
     private String getAccessToken(HttpServletRequest request) {

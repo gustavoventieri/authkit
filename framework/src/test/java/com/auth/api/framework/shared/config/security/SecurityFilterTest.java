@@ -55,6 +55,7 @@ class SecurityFilterTest {
         assertNotNull(auth);
         assertEquals("user-1", auth.getName());
         assertTrue(auth.getAuthorities().stream().anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority())));
+        assertEquals("session-1", auth.getDetails(), "the current session id goes in the details");
         assertNotNull(chain.getRequest(), "the chain must continue");
     }
 

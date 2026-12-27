@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -22,6 +23,15 @@ public interface SpringRefreshTokenDataRepository extends JpaRepository<RefreshT
                and r.revokedAt is null
             """)
     int revokeAllActiveByUserId(@Param("userId") String userId, @Param("now") LocalDateTime now);
+
+    @Query("""
+            select r from RefreshTokenEntity r
+             where r.user.id = :userId
+               and r.revokedAt is null
+               and r.expiresAt > :now
+             order by r.createdAt desc
+            """)
+    List<RefreshTokenEntity> findActiveByUserId(@Param("userId") String userId, @Param("now") LocalDateTime now);
 
     Optional<RefreshTokenEntity> findByPublicIdAndUser_Id(
             String publicId,

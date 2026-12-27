@@ -38,7 +38,7 @@ The project started as the authentication module of a larger financial platform 
 
 ## About the project
 
-**AuthKit** implements a complete authentication flow with **short-lived JWT access tokens + refresh token sessions**, sign-up with **email verification via OTP code**, mandatory **TOTP MFA**, session control (individual revocation, with immediate access token revocation through a **Redis blacklist**) and **role-based access control (RBAC)** through a custom annotation.
+**AuthKit** implements a complete authentication flow with **short-lived JWT access tokens + refresh token sessions**, sign-up with **email verification via OTP code**, mandatory **TOTP MFA**, session control (list and revoke sessions, with immediate access token revocation through a **Redis blacklist**) and **role-based access control (RBAC)** through a custom annotation.
 
 The goal is not just to "make login work", but to show how to organize a real-world API:
 
@@ -105,7 +105,7 @@ This separation ensures that authentication rules (e.g. "an expired refresh toke
 - **Password reset** with a code sent by email. Resetting the password **ends every session** of the user.
 - **Session refresh** validating the refresh token against the hash stored in the database.
 - **Logout** revoking the current session and its access tokens.
-- **Specific session revocation** (`DELETE /sessions/revoke/{sessionId}`), allowing users to end individual sessions (e.g. "sign out of another device").
+- **Session listing and revocation** (`GET /sessions`, `DELETE /sessions/revoke/{sessionId}`), allowing users to see their devices and end individual sessions (e.g. "sign out of another device").
 - **Access token blacklist** in Redis: a revoked session stops working immediately, not only when its access token expires. Can be turned off with `BLACK_LIST_ENABLED=false`.
 - **Role-based access control (RBAC)** with a custom `@RequiredRole(...)` annotation, resolved by a custom `AuthorizationManager` registered via `@EnableMethodSecurity`, without relying solely on `@PreAuthorize` with SpEL.
 - **Email notifications** for new logins (with IP and device) and account creation, using Thymeleaf templates.
@@ -168,7 +168,8 @@ All routes use the `/api/v1` context path.
 | `POST`   | `/admin/users/{userId}/mfa/reset` | Resets MFA for users who lost their phone and codes       | JWT + ADMIN + CSRF |
 | `POST`   | `/sessions/refresh`               | Issues a new access token from the refresh token          | Public*            |
 | `POST`   | `/sessions/logout`                | Revokes the current session and clears the cookies        | Public*            |
-| `DELETE` | `/sessions/revoke/{sessionId}`    | Revokes a specific session of the authenticated user      | JWT                |
+| `GET`    | `/sessions`                       | Lists the active sessions (devices), flagging the current one | JWT            |
+| `DELETE` | `/sessions/revoke/{sessionId}`    | Revokes a specific session of the authenticated user      | JWT + CSRF         |
 
 `*` These do not require the access token, but depend on a valid refresh token sent via cookie.
 
