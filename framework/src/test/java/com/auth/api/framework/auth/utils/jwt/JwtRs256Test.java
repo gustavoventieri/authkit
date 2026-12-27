@@ -24,11 +24,12 @@ class JwtRs256Test {
 
     @Test
     void tokenSignedWithPrivateKeyIsValidatedByApiAndByConsumerUsingOnlyJwks() throws Exception {
-        String token = new JwtAccessTokenGenerator(props, keys).execute("user-1", "USER", "session-1");
+        String token = new JwtAccessTokenGenerator(props, keys).execute("user-1", "USER", List.of("arts", "financial"), "session-1");
 
         AccessTokenClaims claims = new JwtAccessTokenVerifier(props, keys).execute(token).orElseThrow();
         assertEquals("user-1", claims.userId());
         assertEquals("USER", claims.role());
+        assertEquals(List.of("arts", "financial"), claims.permissions());
         assertEquals("session-1", claims.sessionId());
         assertNotNull(claims.issuedAt());
 
@@ -46,7 +47,7 @@ class JwtRs256Test {
     @Test
     void tokenFromAnotherKeyIsRejected() {
         JwtKeyProvider other = new JwtKeyProvider(props);
-        String forged = new JwtAccessTokenGenerator(props, other).execute("user-1", "USER", "session-1");
+        String forged = new JwtAccessTokenGenerator(props, other).execute("user-1", "USER", List.of(), "session-1");
         assertTrue(new JwtAccessTokenVerifier(props, keys).execute(forged).isEmpty());
     }
 
@@ -57,11 +58,26 @@ class JwtRs256Test {
                 .withIssuer("test-issuer")
                 .withSubject("user-1")
                 .withClaim("role", "USER")
+                .withClaim("permissions", List.<String>of())
                 .withIssuedAt(java.time.Instant.now())
                 .withExpiresAt(java.time.Instant.now().plusSeconds(60))
                 .sign(Algorithm.RSA256(keys.publicKey(), keys.privateKey()));
 
         assertTrue(new JwtAccessTokenVerifier(props, keys).execute(withoutSid).isEmpty());
+    }
+
+    @Test
+    void tokenWithoutPermissionsClaimIsRejected() {
+        String withoutPermissions = JWT.create()
+                .withIssuer("test-issuer")
+                .withSubject("user-1")
+                .withClaim("role", "USER")
+                .withClaim("sid", "session-1")
+                .withIssuedAt(java.time.Instant.now())
+                .withExpiresAt(java.time.Instant.now().plusSeconds(60))
+                .sign(Algorithm.RSA256(keys.publicKey(), keys.privateKey()));
+
+        assertTrue(new JwtAccessTokenVerifier(props, keys).execute(withoutPermissions).isEmpty());
     }
 
     @Test

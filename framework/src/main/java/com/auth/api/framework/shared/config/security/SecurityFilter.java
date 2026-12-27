@@ -20,8 +20,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
 
 @Slf4j
 @Component
@@ -70,8 +70,11 @@ public class SecurityFilter extends OncePerRequestFilter {
 
 
     private static void authenticate(AccessTokenClaims claims) {
-        Collection<SimpleGrantedAuthority> grantedRoles =
-                Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + claims.role()));
+        // ROLE_<role> para o @RequiredRole e PERMISSION_<permission> para checagens por permission
+        Collection<SimpleGrantedAuthority> grantedRoles = new ArrayList<>();
+        grantedRoles.add(new SimpleGrantedAuthority("ROLE_" + claims.role()));
+        claims.permissions().forEach(permission ->
+                grantedRoles.add(new SimpleGrantedAuthority("PERMISSION_" + permission)));
 
         UsernamePasswordAuthenticationToken authentication =
                 new UsernamePasswordAuthenticationToken(claims.userId(), null, grantedRoles);

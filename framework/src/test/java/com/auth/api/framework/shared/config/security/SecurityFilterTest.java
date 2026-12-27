@@ -44,7 +44,7 @@ class SecurityFilterTest {
     @Test
     void validTokenAuthenticatesTheRequest() throws Exception {
         when(authenticate.execute("token")).thenReturn(Optional.of(
-                new AccessTokenClaims("user-1", "ADMIN", "session-1", Instant.now())
+                new AccessTokenClaims("user-1", "ADMIN", java.util.List.of("arts"), "session-1", Instant.now())
         ));
         MockFilterChain chain = new MockFilterChain();
 
@@ -54,6 +54,7 @@ class SecurityFilterTest {
         assertNotNull(auth);
         assertEquals("user-1", auth.getName());
         assertTrue(auth.getAuthorities().stream().anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority())));
+        assertTrue(auth.getAuthorities().stream().anyMatch(a -> "PERMISSION_arts".equals(a.getAuthority())));
         assertEquals("session-1", auth.getDetails(), "the current session id goes in the details");
         assertNotNull(chain.getRequest(), "the chain must continue");
     }

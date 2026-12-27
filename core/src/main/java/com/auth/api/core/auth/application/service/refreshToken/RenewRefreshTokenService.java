@@ -1,5 +1,7 @@
 package com.auth.api.core.auth.application.service.refreshToken;
 
+import com.auth.api.core.access.domain.PermissionDomain;
+import com.auth.api.core.access.application.port.out.PermissionPersistencePort;
 import com.auth.api.core.auth.application.port.out.AccessTokenBlacklistPort;
 import com.auth.api.core.auth.application.dto.response.AuthResponse;
 import com.auth.api.core.auth.application.port.in.accessToken.GenerateAccessTokenUseCase;
@@ -12,6 +14,8 @@ import com.auth.api.core.shared.exception.NotFoundException;
 import com.auth.api.core.user.application.port.out.UserAuthenticationPersistencePort;
 import com.auth.api.core.user.domain.UserDomain;
 
+import java.util.List;
+
 public class RenewRefreshTokenService implements RenewRefreshTokenUseCase {
 
     private final RefreshTokenPersistencePort refreshTokenRepositoryPort;
@@ -19,19 +23,22 @@ public class RenewRefreshTokenService implements RenewRefreshTokenUseCase {
     private final GenerateAccessTokenUseCase generateAccessTokenUseCase;
     private final HashRefreshTokenUseCase hashRefreshTokenUseCase;
     private final AccessTokenBlacklistPort accessTokenBlacklistPort;
+    private final PermissionPersistencePort permissionPersistencePort;
 
     public RenewRefreshTokenService(
             RefreshTokenPersistencePort refreshTokenRepositoryPort,
             UserAuthenticationPersistencePort userAuthenticationPersistencePort,
             GenerateAccessTokenUseCase generateAccessTokenUseCase,
             HashRefreshTokenUseCase hashRefreshTokenUseCase,
-            AccessTokenBlacklistPort accessTokenBlacklistPort
+            AccessTokenBlacklistPort accessTokenBlacklistPort,
+            PermissionPersistencePort permissionPersistencePort
     ) {
         this.refreshTokenRepositoryPort = refreshTokenRepositoryPort;
         this.userAuthenticationPersistencePort = userAuthenticationPersistencePort;
         this.generateAccessTokenUseCase = generateAccessTokenUseCase;
         this.hashRefreshTokenUseCase = hashRefreshTokenUseCase;
         this.accessTokenBlacklistPort = accessTokenBlacklistPort;
+        this.permissionPersistencePort = permissionPersistencePort;
     }
 
     @Override
@@ -63,8 +70,15 @@ public class RenewRefreshTokenService implements RenewRefreshTokenUseCase {
             throw new BusinessException("User not Active");
         }
 
-        String accessToken = generateAccessTokenUseCase.execute(userDomain.id(), userDomain.role().name(), storedToken.publicId());
+        String accessToken = generateAccessTokenUseCase.execute(userDomain.id(), userDomain.role().name(),
+                permissionNames(userDomain.id()), storedToken.publicId());
 
         return new AuthResponse(accessToken, refreshToken);
+    }
+
+    private List<String> permissionNames(String userId) {
+        return permissionPersistencePort.findByUserId(userId).stream()
+                .map(PermissionDomain::name)
+                .toList();
     }
 }

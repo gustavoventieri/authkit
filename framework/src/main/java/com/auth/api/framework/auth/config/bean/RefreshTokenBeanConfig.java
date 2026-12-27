@@ -1,5 +1,6 @@
 package com.auth.api.framework.auth.config.bean;
 
+import com.auth.api.core.access.application.port.out.PermissionPersistencePort;
 import com.auth.api.core.auth.application.port.out.AccessTokenBlacklistPort;
 import com.auth.api.core.auth.application.port.in.accessToken.GenerateAccessTokenUseCase;
 import com.auth.api.core.auth.application.port.in.refreshToken.HashRefreshTokenUseCase;
@@ -19,14 +20,16 @@ public class RefreshTokenBeanConfig {
             UserAuthenticationPersistencePort userAuthenticationPersistencePort,
             GenerateAccessTokenUseCase generateAccessTokenUseCase,
             HashRefreshTokenUseCase hashRefreshTokenUseCase,
-            AccessTokenBlacklistPort accessTokenBlacklistPort
+            AccessTokenBlacklistPort accessTokenBlacklistPort,
+            PermissionPersistencePort permissionPersistencePort
     ){
         return new RenewRefreshTokenService(
                 refreshTokenRepositoryPort,
                 userAuthenticationPersistencePort,
                 generateAccessTokenUseCase,
                 hashRefreshTokenUseCase,
-                accessTokenBlacklistPort
+                accessTokenBlacklistPort,
+                permissionPersistencePort
         );
     }
 }

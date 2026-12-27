@@ -10,6 +10,7 @@ import com.auth0.jwt.interfaces.DecodedJWT;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 @Component
@@ -24,6 +25,7 @@ public class JwtAccessTokenVerifier implements VerifyAccessTokenUseCase {
                 // Sem essas claims o token não pode ser checado na blacklist: é rejeitado
                 .withClaimPresence("sub")
                 .withClaimPresence("role")
+                .withClaimPresence("permissions")
                 .withClaimPresence("sid")
                 .withClaimPresence("iat")
                 .build();
@@ -43,14 +45,15 @@ public class JwtAccessTokenVerifier implements VerifyAccessTokenUseCase {
         }
 
         String role = jwt.getClaim("role").asString();
+        List<String> permissions = jwt.getClaim("permissions").asList(String.class);
         String sessionId = jwt.getClaim("sid").asString();
         Instant issuedAt = jwt.getIssuedAtAsInstant();
 
-        if (isBlank(role) || isBlank(jwt.getSubject()) || isBlank(sessionId) || issuedAt == null) {
+        if (isBlank(role) || permissions == null || isBlank(jwt.getSubject()) || isBlank(sessionId) || issuedAt == null) {
             return Optional.empty();
         }
 
-        return Optional.of(new AccessTokenClaims(jwt.getSubject(), role, sessionId, issuedAt));
+        return Optional.of(new AccessTokenClaims(jwt.getSubject(), role, List.copyOf(permissions), sessionId, issuedAt));
     }
 
     private static boolean isBlank(String value) {

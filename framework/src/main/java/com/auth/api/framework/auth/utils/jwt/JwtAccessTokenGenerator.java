@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 import java.util.Date;
+import java.util.List;
 
 @Component
 public class JwtAccessTokenGenerator implements GenerateAccessTokenUseCase {
@@ -23,7 +24,7 @@ public class JwtAccessTokenGenerator implements GenerateAccessTokenUseCase {
     }
 
     @Override
-    public String execute(String userId, String role, String sessionId) {
+    public String execute(String userId, String role, List<String> permissions, String sessionId) {
 
         Instant now = Instant.now();
 
@@ -32,6 +33,7 @@ public class JwtAccessTokenGenerator implements GenerateAccessTokenUseCase {
                 .withIssuer(properties.issuer())
                 .withSubject(userId)
                 .withClaim("role", role)
+                .withClaim("permissions", permissions)
                 .withClaim("sid", sessionId)
                 .withIssuedAt(Date.from(now))
                 .withExpiresAt(Date.from(now.plus(properties.expiration())))
