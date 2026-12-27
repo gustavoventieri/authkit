@@ -4,6 +4,7 @@ package com.auth.api.framework.shared.handler;
 import com.auth.api.framework.shared.handler.dto.ErrorResponse;
 import com.auth.api.core.shared.exception.BusinessException;
 import com.auth.api.core.shared.exception.NotFoundException;
+import com.auth.api.core.shared.exception.ServiceUnavailableException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
@@ -58,6 +59,24 @@ public class GlobalExceptionHandler
         return buildResponse(
                 HttpStatus.BAD_REQUEST,
                 ex.getMessage(),
+                request.getRequestURI()
+        );
+    }
+
+    /**
+     * Dependência de infraestrutura fora do ar (ex.: Redis da blacklist). A operação é recusada
+     * em vez de seguir sem a garantia; o cliente pode tentar de novo.
+     */
+    @ExceptionHandler(ServiceUnavailableException.class)
+    public ResponseEntity<ErrorResponse> handleServiceUnavailable(
+            ServiceUnavailableException ex,
+            HttpServletRequest request
+    ) {
+        log.error("Service unavailable on {}: {}", request.getRequestURI(), ex.getMessage(), ex);
+
+        return buildResponse(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "Service temporarily unavailable. Try again later",
                 request.getRequestURI()
         );
     }
