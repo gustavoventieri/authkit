@@ -6,9 +6,12 @@
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
         <version>4.1.4</version>
+        <!-- O pai é o Spring Boot (do repositório), não o pom agregador da pasta acima -->
+        <relativePath/>
     </parent>
-    <groupId>com.financial.api</groupId>
+    <groupId>com.auth</groupId>
     <artifactId>framework</artifactId>
+    <version>0.0.1</version>
     <name>Auth API Framework</name>
     <description>Auth API Framework</description>
     <properties>
