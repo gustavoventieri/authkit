@@ -46,8 +46,6 @@ spring:
         enabled: false
 
   jpa:
-    database-platform: org.hibernate.dialect.PostgreSQLDialect
-
     hibernate:
       # O schema é gerenciado pelo Flyway; o Hibernate só confere se as entidades batem com ele
       ddl-auto: validate
