@@ -285,6 +285,7 @@ Every value comes from environment variables (or `framework/env.properties`, imp
 | `APP_PROFILE` | Spring profile: `development` or `production` |
 | `APP_CONTACT_NAME`, `APP_CONTACT_EMAIL`, `APP_CONTACT_URL`, `APP_REPOSITORY_URL` | Contact and repository shown in the API docs |
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` | PostgreSQL connection |
+| `DB_SCHEMA` | Schema of the tables (e.g. `DataWarehouse`); created by Flyway if missing, upper case preserved |
 | `BLACK_LIST_ENABLED` | `true` / `false` — enables the access token blacklist |
 | `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASS` | Redis connection |
 | `JWT_PRIVATE_KEY` | RSA private key (PKCS#8 PEM, `\n` escaped); empty = ephemeral key pair (development only) |
