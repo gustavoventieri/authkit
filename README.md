@@ -9,6 +9,7 @@ The project started as the authentication module of a larger financial platform 
   <img src="https://img.shields.io/badge/Spring%20Boot-4.1-brightgreen?logo=springboot&logoColor=white" alt="Spring Boot"/>
   <img src="https://img.shields.io/badge/Spring%20Security-JWT-6DB33F?logo=springsecurity&logoColor=white" alt="Spring Security"/>
   <img src="https://img.shields.io/badge/PostgreSQL-18-336791?logo=postgresql&logoColor=white" alt="PostgreSQL"/>
+  <img src="https://img.shields.io/badge/Redis-8-DC382D?logo=redis&logoColor=white" alt="Redis"/>
   <img src="https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker"/>
   <img src="https://img.shields.io/badge/Architecture-Hexagonal%20%2F%20DDD-blueviolet" alt="Architecture"/>
   <img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License"/>
@@ -25,7 +26,10 @@ The project started as the authentication module of a larger financial platform 
 - [Folder structure](#folder-structure)
 - [Endpoints](#endpoints)
 - [Security](#security)
+- [Access token revocation (blacklist)](#access-token-revocation-blacklist)
+- [Configuration](#configuration)
 - [Running locally](#running-locally)
+- [Tests](#tests)
 - [API documentation](#api-documentation)
 - [CI/CD](#cicd)
 - [License](#license)
@@ -34,7 +38,7 @@ The project started as the authentication module of a larger financial platform 
 
 ## About the project
 
-**AuthKit** implements a complete stateless authentication flow with **JWT + rotating refresh tokens**, sign-up with **email verification via OTP code**, session control (individual revocation) and **role-based access control (RBAC)** through a custom annotation.
+**AuthKit** implements a complete authentication flow with **short-lived JWT access tokens + refresh token sessions**, sign-up with **email verification via OTP code**, mandatory **TOTP MFA**, session control (individual revocation, with immediate access token revocation through a **Redis blacklist**) and **role-based access control (RBAC)** through a custom annotation.
 
 The goal is not just to "make login work", but to show how to organize a real-world API:
 
@@ -80,9 +84,12 @@ This separation ensures that authentication rules (e.g. "an expired refresh toke
 | Framework         | Spring Boot 4.1 (Web MVC, Data JPA, Validation, Mail, Actuator) |
 | Security          | Spring Security, JWT (`java-jwt` / Auth0), BCrypt, SHA-256      |
 | Database          | PostgreSQL 18                                                   |
+| Migrations        | Flyway                                                          |
 | ORM               | Hibernate / Spring Data JPA                                     |
+| Token blacklist   | Redis 8 (Spring Data Redis / Lettuce)                           |
 | Email templates   | Thymeleaf                                                       |
 | API documentation | springdoc-openapi + Scalar UI                                   |
+| Tests             | JUnit 6, Mockito, Testcontainers                                |
 | Build             | Maven (multi-module)                                            |
 | Containerization  | Docker (multi-stage build)                                      |
 | CI/CD             | GitHub Actions (CI, CodeQL, Grype, Deploy)                      |
@@ -92,13 +99,14 @@ This separation ensures that authentication rules (e.g. "an expired refresh toke
 
 - **Sign up** with password hashing (BCrypt) and an **OTP code** sent by email for account verification.
 - **Email verification** with the OTP code, activating the account and unlocking the mandatory MFA setup.
-- **Mandatory TOTP MFA** (Google Authenticator, Microsoft Authenticator, Authy...): two-step login, QR code to link the app, single-use recovery codes, replay protection and lockout after 5 wrong codes.
+- **Mandatory TOTP MFA** (Google Authenticator, Microsoft Authenticator, Authy...): two-step login, QR code to link the app, single-use recovery codes, replay protection and lockout after a configurable number of wrong codes (`MFA_CHALLENGE_MAX_ATTEMPTS`).
 - **MFA reset by an admin** for users who lost both their phone and recovery codes, with auditing, session revocation and an email notice.
 - **Two-step sign in** (password + TOTP code), issuing a short-lived **access token (JWT)** and a long-lived **refresh token**, delivered through `httpOnly`/`secure`/`SameSite=Strict` cookies.
-- **Password reset** with a code sent by email.
-- **Session refresh** with rotation and validation of the refresh token against the hash stored in the database.
-- **Logout** with revocation of the current refresh token.
+- **Password reset** with a code sent by email. Resetting the password **ends every session** of the user.
+- **Session refresh** validating the refresh token against the hash stored in the database.
+- **Logout** revoking the current session and its access tokens.
 - **Specific session revocation** (`DELETE /sessions/revoke/{sessionId}`), allowing users to end individual sessions (e.g. "sign out of another device").
+- **Access token blacklist** in Redis: a revoked session stops working immediately, not only when its access token expires. Can be turned off with `BLACK_LIST_ENABLED=false`.
 - **Role-based access control (RBAC)** with a custom `@RequiredRole(...)` annotation, resolved by a custom `AuthorizationManager` registered via `@EnableMethodSecurity`, without relying solely on `@PreAuthorize` with SpEL.
 - **Email notifications** for new logins (with IP and device) and account creation, using Thymeleaf templates.
 - **Global exception handling** (`@RestControllerAdvice`) with a standardized error payload, including Spring Security's authentication/authorization entry points (`AuthenticationEntryPoint` / `AccessDeniedHandler`).
@@ -110,7 +118,7 @@ authkit/
 ├── core/                              # Domain + business rules (framework-agnostic)
 │   └── src/main/java/com/auth/api/core/
 │       ├── auth/
-│       │   ├── domain/                # RefreshToken, EmailVerificationToken...
+│       │   ├── domain/                # RefreshToken, EmailVerificationToken, TokenPolicy...
 │       │   └── application/
 │       │       ├── port/in/           # Use cases (SignIn, SignUp, RefreshToken...)
 │       │       ├── port/out/          # Persistence/infrastructure contracts
@@ -124,7 +132,7 @@ authkit/
     └── src/main/java/com/auth/api/framework/
         ├── auth/
         │   ├── adapter/port/in/web/   # AuthController, SessionController, MfaController...
-        │   ├── adapter/port/out/      # JPA adapters (RefreshToken, EmailVerification...)
+        │   ├── adapter/port/out/      # JPA adapters + Redis/no-op access token blacklist
         │   ├── config/                # Use case beans
         │   └── utils/                 # JWT, hashing, BCrypt, token generation
         ├── user/                      # User persistence adapters
@@ -132,6 +140,13 @@ authkit/
             ├── config/security/       # SecurityConfig, SecurityFilter, custom RBAC
             ├── config/openApi/        # Swagger/Scalar configuration
             └── handler/               # GlobalExceptionHandler
+
+framework/src/main/resources/
+├── application.yaml                   # Common configuration (every value comes from env)
+├── application-development.yaml       # SQL logs, API docs enabled
+├── application-production.yaml        # No SQL logs, no API docs, no error details
+├── db/migration/                      # Flyway migrations (V1__baseline_schema.sql...)
+└── templates/                         # Thymeleaf email templates
 ```
 
 ## Endpoints
@@ -159,17 +174,87 @@ All routes use the `/api/v1` context path.
 
 ## Security
 
-- **JWT (RS256, asymmetric key)** for the access token — the public key is exposed at `GET /api/v1/.well-known/jwks.json` (JWKS) and `GET /api/v1/.well-known/public-key.pem` so other services can validate the token, with `issuer`, `subject` (user id) and `role` as claims, and a configurable expiration time.
+- **JWT (RS256, asymmetric key)** for the access token — the public key is exposed at `GET /api/v1/.well-known/jwks.json` (JWKS) and `GET /api/v1/.well-known/public-key.pem` so other services can validate the token, with `iss`, `sub` (user id), `role`, `sid` (session id) and `iat` as claims, and a configurable expiration time. Tokens missing any of these claims are rejected.
 - **Opaque refresh token**, randomly generated and stored **only as a hash** (never in plain text) — the same pattern is applied to the email verification OTP code.
-- **Mandatory TOTP MFA** (RFC 6238): secret encrypted with **AES-256-GCM** (`MFA_ENCRYPTION_KEY`), single-use login challenge with a 5-minute expiration and attempt limit, code reuse blocking, and recovery codes stored only as hashes.
+- **Mandatory TOTP MFA** (RFC 6238): secret encrypted with **AES-256-GCM** (`MFA_ENCRYPTION_KEY`), single-use login challenge with a configurable expiration and attempt limit, code reuse blocking, and recovery codes stored only as hashes.
 - **BCrypt** password hashing with a *strength* configurable through an environment variable.
 - **`httpOnly` + `secure` + `SameSite=Strict` cookies** for access and refresh tokens, mitigating XSS and CSRF in token delivery.
 - **CSRF protection** in SPA mode (`csrf.spa()`): `XSRF-TOKEN` cookie + `X-XSRF-TOKEN` header, with exceptions only for the public authentication endpoints.
 - **Optimistic locking** (`@Version`) on users, MFA challenges, TOTP secrets and recovery codes: concurrent requests cannot reuse the same challenge/code or overwrite each other's changes (409).
-- **Refresh rejects inactive/unverified users** and revokes the session instead of renewing it for up to 30 days.
-- **Custom authentication filter** (`SecurityFilter extends OncePerRequestFilter`) that validates the JWT from the cookie and populates the `SecurityContext`.
+- **Refresh rejects inactive/unverified users** and revokes the session instead of renewing it until it expires (`SESSION_EXPIRATION_TIME`).
+- **Custom authentication filter** (`SecurityFilter extends OncePerRequestFilter`) that verifies the JWT from the cookie once, checks the blacklist and populates the `SecurityContext`.
+- **Fail-closed revocation**: if the blacklist cannot be reached, requests are refused with `503` instead of letting a possibly revoked token through.
 - **Custom declarative RBAC**: the `@RequiredRole(Roles.ADMIN)` annotation is interpreted by an `AuthorizationManager` registered as a method interceptor (`AuthorizationManagerBeforeMethodInterceptor`).
 - **Centralized authentication/authorization error handling**, without leaking internal details in responses.
+
+## Access token revocation (blacklist)
+
+Access tokens are stateless JWTs, so on their own they stay valid until they expire. To make revocation immediate, every access token carries the id of its session (`sid`, the refresh token's `publicId`) and the API keeps a blacklist in Redis:
+
+| Key                       | Value                          | Rejects                                                       |
+|---------------------------|--------------------------------|---------------------------------------------------------------|
+| `blacklist:session:{sid}` | `1`                            | every access token of that session                            |
+| `blacklist:user:{userId}` | epoch second of the revocation | every access token of the user with `iat` up to that second   |
+
+Both keys expire after `JWT_EXPIRATION_TIME`: by then every affected token has expired on its own.
+
+| Flow                        | Database (refresh token) | Blacklist (access token)  |
+|-----------------------------|--------------------------|---------------------------|
+| Logout                      | revokes the session      | `blacklist:session:{sid}` |
+| Revoke a session            | revokes the session      | `blacklist:session:{sid}` |
+| Refresh by an inactive user | revokes the session      | `blacklist:session:{sid}` |
+| Admin MFA reset             | revokes every session    | `blacklist:user:{userId}` |
+| Password reset              | revokes every session    | `blacklist:user:{userId}` |
+
+Design decisions:
+
+- **The blacklist is written before the database.** If Redis fails, the request gets `503` and nothing changes, so it can simply be retried. If the database fails afterwards, the only side effect is an extra revocation that expires with the access token.
+- **Fail-closed.** If Redis is unreachable while the blacklist is enabled, authenticated requests get `503` instead of passing unchecked.
+- **Toggle.** `BLACK_LIST_ENABLED=false` swaps in a no-op adapter: Redis is not needed (nor checked by `/actuator/health`), and revoked sessions keep their current access token until it expires.
+
+## Configuration
+
+### Environment variables
+
+Every value comes from environment variables (or `framework/env.properties`, imported on boot) and **none has a fallback default**: a missing variable fails the boot instead of running with a silent value. [`framework/env.properties.example`](framework/env.properties.example) lists all of them.
+
+| Variable | Description |
+|----------|-------------|
+| `APP_NAME` | Application name (API docs, emails) |
+| `APP_PORT` | HTTP port |
+| `APP_PROFILE` | Spring profile: `development` or `production` |
+| `APP_CONTACT_NAME`, `APP_CONTACT_EMAIL`, `APP_CONTACT_URL`, `APP_REPOSITORY_URL` | Contact and repository shown in the API docs |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` | PostgreSQL connection |
+| `BLACK_LIST_ENABLED` | `true` / `false` — enables the access token blacklist |
+| `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASS` | Redis connection |
+| `JWT_PRIVATE_KEY` | RSA private key (PKCS#8 PEM, `\n` escaped); empty = ephemeral key pair (development only) |
+| `JWT_KEY_ID` | `kid` published in the JWKS and in the token header |
+| `JWT_ISSUER` | Token issuer |
+| `JWT_EXPIRATION_TIME` | Access token lifetime (e.g. `5m`) |
+| `SESSION_EXPIRATION_TIME` | Session / refresh token lifetime (e.g. `30d`) |
+| `MFA_CHALLENGE_EXPIRATION_TIME` | MFA challenge lifetime (e.g. `5m`) |
+| `MFA_CHALLENGE_MAX_ATTEMPTS` | Wrong codes accepted per MFA challenge |
+| `EMAIL_CODE_EXPIRATION_TIME` | Lifetime of email codes (verification and password reset) |
+| `BCRYPT_FACTOR` | BCrypt strength |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | SMTP server |
+| `MFA_ENCRYPTION_KEY` | AES-256 key (Base64, 32 bytes) encrypting the TOTP secrets |
+| `MFA_ISSUER` | Name shown in the authenticator app |
+
+### Profiles
+
+|                              | `development`  | `production`                          |
+|------------------------------|----------------|---------------------------------------|
+| SQL in the logs              | yes, formatted | no                                    |
+| API docs (Scalar / OpenAPI)  | enabled        | disabled                              |
+| Health details               | always         | never                                 |
+| Error message in responses   | yes            | no message, stack trace or exception  |
+| Flyway `clean`               | default        | blocked                               |
+
+### Database migrations (Flyway)
+
+The schema is managed by **Flyway** (`framework/src/main/resources/db/migration`) and Hibernate only validates it (`ddl-auto: validate`). Any entity change needs a new migration, e.g. `V2__add_something.sql`.
+
+`baseline-on-migrate` is enabled, so a database created before Flyway (by the old `ddl-auto: update`) is marked as `V1` instead of being recreated.
 
 ## Running locally
 
@@ -191,9 +276,8 @@ cp framework/env.properties.example framework/env.properties
 # edit framework/env.properties with your credentials (DB, JWT, SMTP...)
 # and add the MFA key: MFA_ENCRYPTION_KEY=<output of: openssl rand -base64 32>
 
-# 3. Start the PostgreSQL database
-# (requires DB_NAME, DB_USER, DB_PASS and DB_PORT set in your shell)
-docker compose up -d postgres
+# 3. Start PostgreSQL and Redis
+docker compose --env-file framework/env.properties up -d
 
 # 4. Run the application (via Maven Wrapper, inside the framework module)
 cd framework
@@ -209,9 +293,19 @@ docker build -t authkit .
 docker run --env-file framework/env.properties -p 8080:8080 authkit
 ```
 
+## Tests
+
+```bash
+cd framework
+./mvnw clean install -f ../pom.xml
+```
+
+- **`core`** — unit tests (JUnit + Mockito) for the use cases, e.g. the blacklist being written before the database and nothing changing when Redis is down.
+- **`framework`** — the Redis blacklist adapter and the full application context run against **Testcontainers** (PostgreSQL and Redis), so Docker is required. They never touch the development database.
+
 ## API documentation
 
-With the application running, the interactive documentation (Scalar UI, based on OpenAPI) is available at:
+With the application running on the `development` profile, the interactive documentation (Scalar UI, based on OpenAPI) is available at:
 
 ```
 http://localhost:8080/api/v1/scalar
