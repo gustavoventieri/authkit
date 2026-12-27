@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <!--
-        Fragmentos compartilhados pelos templates de e-mail.
-        Uso:
+        Fragments shared by the email templates.
+        Usage:
           <th:block th:replace="~{fragments/email-layout :: head-meta}"></th:block>
           <style th:replace="~{fragments/email-layout :: styles}"></style>
-          <tr th:replace="~{fragments/email-layout :: header('Subtítulo')}"></tr>
+          <tr th:replace="~{fragments/email-layout :: header('Subtitle')}"></tr>
           <tr th:replace="~{fragments/email-layout :: footer}"></tr>
     -->
     <th:block th:fragment="head-meta">
@@ -62,18 +62,18 @@
                                     style="width:36px; height:36px; background-color:#10b981; border-radius:10px;
                                            font-family:Arial, Helvetica, sans-serif; font-size:18px; font-weight:700;
                                            color:#ffffff; line-height:36px;">
-                                    F
+                                    [[${#strings.toUpperCase(#strings.substring(appName, 0, 1))}]]
                                 </td>
                             </tr>
                         </table>
                     </td>
                     <td valign="middle" style="padding-left:12px; font-family:Arial, Helvetica, sans-serif;">
                         <div style="font-size:18px; font-weight:700; color:#ffffff; line-height:1.2;">
-                            Financial API
+                            [[${appName}]]
                         </div>
                         <div th:text="${subtitle}"
                              style="margin-top:2px; font-size:12px; color:#a1a1aa; line-height:1.4;">
-                            Subtítulo
+                            Subtitle
                         </div>
                     </td>
                 </tr>
@@ -86,15 +86,15 @@
         <td class="px border" align="center"
             style="border-top:1px solid #e4e4e7; padding:28px 40px; font-family:Arial, Helvetica, sans-serif;">
             <div class="text-muted" style="font-size:12px; line-height:1.6; color:#71717a;">
-                Este é um e-mail automático. Por favor, não responda.
+                This is an automated email. Please do not reply.
             </div>
             <div class="text-muted" style="margin-top:4px; font-size:12px; line-height:1.6; color:#71717a;">
-                A Financial API nunca solicita sua senha ou códigos por e-mail, telefone ou mensagem.
+                [[${appName}]] will never ask for your password or codes by email, phone or message.
             </div>
             <div class="text-muted"
-                 th:text="|© ${#dates.year(#dates.createNow())} Financial API. Todos os direitos reservados.|"
+                 th:text="|© ${#dates.year(#dates.createNow())} ${appName}. All rights reserved.|"
                  style="margin-top:12px; font-size:11px; color:#a1a1aa;">
-                © 2026 Financial API. Todos os direitos reservados.
+                © 2026 [[${appName}]]. All rights reserved.
             </div>
         </td>
     </tr>

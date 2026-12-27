@@ -1,9 +1,13 @@
 package com.auth.api.framework.shared.config.security;
 
-import com.auth.api.core.auth.application.port.in.accessToken.ExtractRoleFromAccessTokenUseCase;
-import com.auth.api.core.auth.application.port.in.accessToken.ExtractUserIdFromAccessTokenUseCase;
-import com.auth.api.core.auth.application.port.in.accessToken.ValidateAccessTokenUseCase;
-import com.auth.api.core.shared.enumerated.Roles;
+import com.auth.api.core.auth.application.port.in.accessToken.AuthenticateAccessTokenUseCase;
+import com.auth.api.core.shared.exception.ServiceUnavailableException;
+import com.auth.api.framework.shared.handler.GlobalExceptionHandler;
+import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.NonNull;
+import org.springframework.http.HttpStatus;
+import com.auth.api.core.auth.domain.AccessTokenClaims;
+import com.auth.api.framework.auth.adapter.port.in.web.support.AuthCookieWriter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
@@ -19,43 +23,39 @@ import java.io.IOException;
 import java.util.Collection;
 import java.util.Collections;
 
+@Slf4j
 @Component
 public class SecurityFilter extends OncePerRequestFilter {
 
-    private final static String ACCESS_TOKEN_NAME = "access_token";
-
-    private final ValidateAccessTokenUseCase validateAccessTokenUseCase;
-    private final ExtractUserIdFromAccessTokenUseCase extractUserIdFromAccessTokenUseCase;
-    private final ExtractRoleFromAccessTokenUseCase extractRoleFromAccessTokenUseCase;
-
+    private final AuthenticateAccessTokenUseCase authenticateAccessTokenUseCase;
+    private final GlobalExceptionHandler errorWriter;
 
     public SecurityFilter(
-            ValidateAccessTokenUseCase validateAccessTokenUseCase,
-            ExtractUserIdFromAccessTokenUseCase extractUserIdFromAccessTokenUseCase,
-            ExtractRoleFromAccessTokenUseCase extractRoleFromAccessTokenUseCase
+            AuthenticateAccessTokenUseCase authenticateAccessTokenUseCase,
+            GlobalExceptionHandler errorWriter
     ) {
-        this.validateAccessTokenUseCase = validateAccessTokenUseCase;
-        this.extractUserIdFromAccessTokenUseCase = extractUserIdFromAccessTokenUseCase;
-        this.extractRoleFromAccessTokenUseCase = extractRoleFromAccessTokenUseCase;
+        this.authenticateAccessTokenUseCase = authenticateAccessTokenUseCase;
+        this.errorWriter = errorWriter;
     }
 
-
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
-        String token = this.getAccessToken(request);
-        boolean tokenIsValid = validateAccessTokenUseCase.execute(token);
-
-        if (tokenIsValid) {
-            String userId = extractUserIdFromAccessTokenUseCase.execute(token);
-            Roles role = extractRoleFromAccessTokenUseCase.execute(token);
-
-            Collection<SimpleGrantedAuthority> grantedRoles = Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + role.name()));
-
-            UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(userId, null, grantedRoles);
-
-            SecurityContextHolder.getContext().setAuthentication(authentication);
-
+    protected void doFilterInternal(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response, @NonNull FilterChain filterChain) throws ServletException, IOException {
+        // Token inválido ou revogado segue sem autenticação: o entry point responde 401
+        try {
+            authenticateAccessTokenUseCase.execute(getAccessToken(request))
+                    .ifPresent(SecurityFilter::authenticate);
+        } catch (ServiceUnavailableException ex) {
+            // Fail-closed: sem conseguir consultar a blacklist, a requisição não passa
+            log.error("Access token blacklist unavailable on {}", request.getRequestURI(), ex);
+            errorWriter.writeError(
+                    response,
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "Service temporarily unavailable. Try again later",
+                    request.getRequestURI()
+            );
+            return;
         }
+
         filterChain.doFilter(request, response);
     }
 
@@ -69,6 +69,18 @@ public class SecurityFilter extends OncePerRequestFilter {
     }
 
 
+    private static void authenticate(AccessTokenClaims claims) {
+        Collection<SimpleGrantedAuthority> grantedRoles =
+                Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + claims.role().name()));
+
+        UsernamePasswordAuthenticationToken authentication =
+                new UsernamePasswordAuthenticationToken(claims.userId(), null, grantedRoles);
+        // O principal continua sendo o userId; o sid vai nos details para quem precisa da sessão atual
+        authentication.setDetails(claims.sessionId());
+
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+    }
+
     private String getAccessToken(HttpServletRequest request) {
 
         Cookie[] cookies = request.getCookies();
@@ -78,7 +90,7 @@ public class SecurityFilter extends OncePerRequestFilter {
         }
 
         for (Cookie cookie : cookies) {
-            if (ACCESS_TOKEN_NAME.equals(cookie.getName())) {
+            if (AuthCookieWriter.ACCESS_TOKEN_NAME.equals(cookie.getName())) {
                 return cookie.getValue();
             }
         }

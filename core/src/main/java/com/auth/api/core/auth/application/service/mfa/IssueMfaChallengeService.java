@@ -1,5 +1,6 @@
 package com.auth.api.core.auth.application.service.mfa;
 
+import com.auth.api.core.auth.domain.TokenPolicy;
 import com.auth.api.core.auth.application.dto.response.MfaChallengeResponse;
 import com.auth.api.core.auth.application.port.in.mfa.GenerateMfaChallengeTokenUseCase;
 import com.auth.api.core.auth.application.port.in.mfa.GenerateMfaEmailCodeUseCase;
@@ -34,6 +35,7 @@ public class IssueMfaChallengeService implements IssueMfaChallengeUseCase {
     private final TransactionManager transactionManager;
     private final EmailPort emailPort;
     private final EmailTemplateUseCase emailTemplateUseCase;
+    private final TokenPolicy tokenPolicy;
 
     public IssueMfaChallengeService(
             MfaChallengePersistencePort mfaChallengePersistencePort,
@@ -43,8 +45,10 @@ public class IssueMfaChallengeService implements IssueMfaChallengeUseCase {
             HashMfaEmailCodeUseCase hashMfaEmailCodeUseCase,
             TransactionManager transactionManager,
             EmailPort emailPort,
-            EmailTemplateUseCase emailTemplateUseCase
+            EmailTemplateUseCase emailTemplateUseCase,
+            TokenPolicy tokenPolicy
     ) {
+        this.tokenPolicy = tokenPolicy;
         this.mfaChallengePersistencePort = mfaChallengePersistencePort;
         this.generateMfaChallengeTokenUseCase = generateMfaChallengeTokenUseCase;
         this.hashMfaChallengeTokenUseCase = hashMfaChallengeTokenUseCase;
@@ -66,7 +70,8 @@ public class IssueMfaChallengeService implements IssueMfaChallengeUseCase {
         MfaChallengeDomain challenge = MfaChallengeDomain.create(
                 user.id(),
                 hashMfaChallengeTokenUseCase.execute(rawToken),
-                purpose
+                purpose,
+                tokenPolicy.mfaChallengeTtl()
         );
 
         boolean emailCodeRequired = purpose == MfaChallengePurpose.SETUP && !emailOwnershipProven;

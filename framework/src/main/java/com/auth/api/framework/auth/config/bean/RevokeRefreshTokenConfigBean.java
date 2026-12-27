@@ -1,5 +1,6 @@
 package com.auth.api.framework.auth.config.bean;
 
+import com.auth.api.core.auth.application.port.out.AccessTokenBlacklistPort;
 import com.auth.api.core.auth.application.port.in.refreshToken.RevokeRefreshTokenUseCase;
 import com.auth.api.core.auth.application.port.out.RefreshTokenPersistencePort;
 import com.auth.api.core.auth.application.service.refreshToken.RevokeRefreshTokenService;
@@ -10,10 +11,12 @@ import org.springframework.context.annotation.Configuration;
 public class RevokeRefreshTokenConfigBean {
     @Bean
     public RevokeRefreshTokenUseCase revokeRefreshTokenUseCaseConfigBean(
-            RefreshTokenPersistencePort refreshTokenRepositoryPort
+            RefreshTokenPersistencePort refreshTokenRepositoryPort,
+            AccessTokenBlacklistPort accessTokenBlacklistPort
     ){
         return new RevokeRefreshTokenService(
-                refreshTokenRepositoryPort
+                refreshTokenRepositoryPort,
+                accessTokenBlacklistPort
         );
     }
 

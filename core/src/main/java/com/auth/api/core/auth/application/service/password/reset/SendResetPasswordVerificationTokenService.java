@@ -1,5 +1,6 @@
 package com.auth.api.core.auth.application.service.password.reset;
 
+import com.auth.api.core.auth.domain.TokenPolicy;
 import com.auth.api.core.auth.application.port.in.password.reset.GenerateResetPasswordVerificationTokenUseCase;
 import com.auth.api.core.auth.application.port.in.password.reset.HashResetPasswordVerificationTokenUseCase;
 import com.auth.api.core.auth.application.port.in.password.reset.SendResetPasswordVerificationTokenUseCase;
@@ -25,6 +26,7 @@ public class SendResetPasswordVerificationTokenService implements SendResetPassw
     private final HashResetPasswordVerificationTokenUseCase hashResetPasswordVerificationTokenUseCase;
     private final EmailPort emailPort;
     private final EmailTemplateUseCase emailTemplateUseCase;
+    private final TokenPolicy tokenPolicy;
 
     public SendResetPasswordVerificationTokenService(
             ResetPasswordVerificationTokenPersistencePort resetPasswordVerificationTokenPersistencePort,
@@ -33,8 +35,10 @@ public class SendResetPasswordVerificationTokenService implements SendResetPassw
             GenerateResetPasswordVerificationTokenUseCase generateResetPasswordVerificationTokenUseCase,
             HashResetPasswordVerificationTokenUseCase hashResetPasswordVerificationTokenUseCase,
             EmailPort emailPort,
-            EmailTemplateUseCase emailTemplateUseCase
+            EmailTemplateUseCase emailTemplateUseCase,
+            TokenPolicy tokenPolicy
     ) {
+        this.tokenPolicy = tokenPolicy;
         this.resetPasswordVerificationTokenPersistencePort = resetPasswordVerificationTokenPersistencePort;
         this.userAuthenticationPersistencePort = userAuthenticationPersistencePort;
         this.transactionManager = transactionManager;
@@ -62,7 +66,7 @@ public class SendResetPasswordVerificationTokenService implements SendResetPassw
         String otpHash = hashResetPasswordVerificationTokenUseCase.execute(otpCode);
 
         ResetPasswordVerificationTokenDomain token =
-                ResetPasswordVerificationTokenDomain.create(userDomain.id(), otpHash);
+                ResetPasswordVerificationTokenDomain.create(userDomain.id(), otpHash, tokenPolicy.emailCodeTtl());
 
         transactionManager.run(() -> {
             resetPasswordVerificationTokenPersistencePort.deleteByUserId(userDomain.id());

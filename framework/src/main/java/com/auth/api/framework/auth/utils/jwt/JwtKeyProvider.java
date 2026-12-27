@@ -30,8 +30,8 @@ public class JwtKeyProvider {
     public JwtKeyProvider(JwtProperties properties) {
         try {
             if (isBlank(properties.privateKey())) {
-                log.warn("app.jwt.private-key não configurada: gerando par RSA efêmero. "
-                        + "Os tokens serão invalidados a cada restart — não use em produção.");
+                log.warn("app.jwt.private-key is empty: generating an ephemeral RSA key pair. "
+                        + "Tokens are invalidated on every restart, do not use it in production.");
                 KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
                 generator.initialize(2048);
                 KeyPair pair = generator.generateKeyPair();
@@ -45,7 +45,7 @@ public class JwtKeyProvider {
             }
             this.keyId = isBlank(properties.keyId()) ? thumbprint(this.publicKey) : properties.keyId();
         } catch (GeneralSecurityException | IllegalArgumentException ex) {
-            throw new IllegalStateException("Chaves JWT inválidas (esperado PEM RSA: PKCS#8 / X.509)", ex);
+            throw new IllegalStateException("Invalid JWT keys (expected RSA PEM: PKCS#8 / X.509)", ex);
         }
     }
 
@@ -80,7 +80,7 @@ public class JwtKeyProvider {
 
     private static RSAPublicKey derivePublicKey(RSAPrivateKey key) throws GeneralSecurityException {
         if (!(key instanceof RSAPrivateCrtKey crt)) {
-            throw new InvalidKeyException("Não foi possível derivar a chave pública; informe app.jwt.public-key");
+            throw new InvalidKeyException("Could not derive the public key from the private key; set app.jwt.public-key");
         }
         return (RSAPublicKey) KeyFactory.getInstance("RSA")
                 .generatePublic(new RSAPublicKeySpec(crt.getModulus(), crt.getPublicExponent()));

@@ -1,5 +1,6 @@
 package com.auth.api.framework.auth.utils.jwt;
 
+import com.auth.api.core.auth.domain.AccessTokenClaims;
 import com.auth.api.core.shared.enumerated.Roles;
 import com.auth.api.framework.auth.adapter.port.in.web.JwksController;
 import com.auth0.jwt.JWT;
@@ -24,10 +25,13 @@ class JwtRs256Test {
 
     @Test
     void tokenSignedWithPrivateKeyIsValidatedByApiAndByConsumerUsingOnlyJwks() throws Exception {
-        String token = new JwtAccessTokenGenerator(props, keys).execute("user-1", Roles.values()[0]);
+        String token = new JwtAccessTokenGenerator(props, keys).execute("user-1", Roles.values()[0], "session-1");
 
-        assertTrue(new JwtAccessTokenValidator(props, keys).execute(token));
-        assertEquals("user-1", new JwtAccessTokenExtractUserId(props, keys).execute(token));
+        AccessTokenClaims claims = new JwtAccessTokenVerifier(props, keys).execute(token).orElseThrow();
+        assertEquals("user-1", claims.userId());
+        assertEquals(Roles.values()[0], claims.role());
+        assertEquals("session-1", claims.sessionId());
+        assertNotNull(claims.issuedAt());
 
         // Consumidor externo: só conhece o JWKS publicado.
         @SuppressWarnings("unchecked")
@@ -43,8 +47,22 @@ class JwtRs256Test {
     @Test
     void tokenFromAnotherKeyIsRejected() {
         JwtKeyProvider other = new JwtKeyProvider(props);
-        String forged = new JwtAccessTokenGenerator(props, other).execute("user-1", Roles.values()[0]);
-        assertFalse(new JwtAccessTokenValidator(props, keys).execute(forged));
+        String forged = new JwtAccessTokenGenerator(props, other).execute("user-1", Roles.values()[0], "session-1");
+        assertTrue(new JwtAccessTokenVerifier(props, keys).execute(forged).isEmpty());
+    }
+
+    @Test
+    void tokenWithoutSessionIdIsRejected() {
+        // Assinatura válida, mas sem sid não há como checar a blacklist
+        String withoutSid = JWT.create()
+                .withIssuer("test-issuer")
+                .withSubject("user-1")
+                .withClaim("role", Roles.values()[0].name())
+                .withIssuedAt(java.time.Instant.now())
+                .withExpiresAt(java.time.Instant.now().plusSeconds(60))
+                .sign(Algorithm.RSA256(keys.publicKey(), keys.privateKey()));
+
+        assertTrue(new JwtAccessTokenVerifier(props, keys).execute(withoutSid).isEmpty());
     }
 
     @Test

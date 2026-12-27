@@ -1,6 +1,6 @@
 package com.auth.api.framework.auth.config.bean;
 
-
+import com.auth.api.core.auth.domain.TokenPolicy;
 import com.auth.api.core.auth.application.port.in.emailVerification.GenerateEmailVerificationTokenUseCase;
 import com.auth.api.core.auth.application.port.in.emailVerification.HashEmailVerificationTokenUseCase;
 import com.auth.api.core.auth.application.port.in.password.HashPasswordUseCase;
@@ -26,7 +26,8 @@ public class SignUpBeanConfig {
             HashEmailVerificationTokenUseCase hashEmailVerificationTokenUseCase,
             EmailPort emailPort,
             EmailTemplateUseCase emailTemplateUseCase,
-            TransactionManager transactionManager
+            TransactionManager transactionManager,
+            TokenPolicy tokenPolicy
     ){
         return new SignUpService(
                  userAuthenticationPort,
@@ -36,7 +37,8 @@ public class SignUpBeanConfig {
                  hashEmailVerificationTokenUseCase,
                  emailPort,
                  emailTemplateUseCase,
-                 transactionManager
+                 transactionManager,
+                 tokenPolicy
         );
     }
 }

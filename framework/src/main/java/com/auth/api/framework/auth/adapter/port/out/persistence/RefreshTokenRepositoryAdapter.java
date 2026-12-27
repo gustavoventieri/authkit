@@ -9,6 +9,7 @@ import com.auth.api.framework.user.adapter.port.out.persistence.UserEntity;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -39,6 +40,13 @@ public class RefreshTokenRepositoryAdapter implements RefreshTokenPersistencePor
     @Override
     public int revokeAllActiveByUserId(String userId) {
         return springRefreshTokenDataRepository.revokeAllActiveByUserId(userId, LocalDateTime.now());
+    }
+
+    @Override
+    public List<RefreshTokenDomain> findActiveByUserId(String userId) {
+        return springRefreshTokenDataRepository.findActiveByUserId(userId, LocalDateTime.now()).stream()
+                .map(RefreshTokenCast::toDomain)
+                .toList();
     }
 
     @Override

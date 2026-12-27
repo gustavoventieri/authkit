@@ -1,5 +1,7 @@
 package com.auth.api.framework.auth.config.bean;
 
+import com.auth.api.core.auth.application.port.out.AccessTokenBlacklistPort;
+import com.auth.api.core.auth.domain.TokenPolicy;
 import com.auth.api.core.auth.application.port.in.mfa.AdminResetMfaUseCase;
 import com.auth.api.core.auth.application.port.in.mfa.ConfirmTotpSetupUseCase;
 import com.auth.api.core.auth.application.port.in.mfa.GenerateMfaChallengeTokenUseCase;
@@ -56,12 +58,14 @@ public class MfaBeanConfig {
     public MfaChallengeValidator mfaChallengeValidator(
             MfaChallengePersistencePort mfaChallengePersistencePort,
             HashMfaChallengeTokenUseCase hashMfaChallengeTokenUseCase,
-            UserAuthenticationPersistencePort userAuthenticationPersistencePort
+            UserAuthenticationPersistencePort userAuthenticationPersistencePort,
+            TokenPolicy tokenPolicy
     ) {
         return new MfaChallengeValidator(
                 mfaChallengePersistencePort,
                 hashMfaChallengeTokenUseCase,
-                userAuthenticationPersistencePort
+                userAuthenticationPersistencePort,
+                tokenPolicy
         );
     }
 
@@ -74,7 +78,8 @@ public class MfaBeanConfig {
             HashMfaEmailCodeUseCase hashMfaEmailCodeUseCase,
             TransactionManager transactionManager,
             EmailPort emailPort,
-            EmailTemplateUseCase emailTemplateUseCase
+            EmailTemplateUseCase emailTemplateUseCase,
+            TokenPolicy tokenPolicy
     ) {
         return new IssueMfaChallengeService(
                 mfaChallengePersistencePort,
@@ -84,7 +89,8 @@ public class MfaBeanConfig {
                 hashMfaEmailCodeUseCase,
                 transactionManager,
                 emailPort,
-                emailTemplateUseCase
+                emailTemplateUseCase,
+                tokenPolicy
         );
     }
 
@@ -193,7 +199,8 @@ public class MfaBeanConfig {
             RefreshTokenPersistencePort refreshTokenPersistencePort,
             TransactionManager transactionManager,
             EmailPort emailPort,
-            EmailTemplateUseCase emailTemplateUseCase
+            EmailTemplateUseCase emailTemplateUseCase,
+            AccessTokenBlacklistPort accessTokenBlacklistPort
     ) {
         return new AdminResetMfaService(
                 userAuthenticationPersistencePort,
@@ -203,7 +210,8 @@ public class MfaBeanConfig {
                 refreshTokenPersistencePort,
                 transactionManager,
                 emailPort,
-                emailTemplateUseCase
+                emailTemplateUseCase,
+                accessTokenBlacklistPort
         );
     }
 }

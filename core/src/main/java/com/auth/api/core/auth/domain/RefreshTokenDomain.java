@@ -19,13 +19,12 @@ public record RefreshTokenDomain(
         LocalDateTime revokedAt
 ) implements ExpirableToken {
 
-    private static final Duration TTL = Duration.ofDays(30);
-
     public static RefreshTokenDomain create(
             String userId,
             String tokenHash,
             String ip,
-            String device
+            String device,
+            Duration ttl
     ) {
         LocalDateTime now = LocalDateTime.now();
 
@@ -36,7 +35,7 @@ public record RefreshTokenDomain(
                 .device(device)
                 .publicId(UUID.randomUUID().toString())
                 .createdAt(now)
-                .expiresAt(now.plus(TTL))
+                .expiresAt(now.plus(ttl))
                 .build();
     }
 

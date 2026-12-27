@@ -31,10 +31,7 @@ public record MfaChallengeDomain(
         Long version
 ) implements ExpirableToken {
 
-    public static final Duration TTL = Duration.ofMinutes(5);
-    public static final int MAX_FAILED_ATTEMPTS = 5;
-
-    public static MfaChallengeDomain create(String userId, String tokenHash, MfaChallengePurpose purpose) {
+    public static MfaChallengeDomain create(String userId, String tokenHash, MfaChallengePurpose purpose, Duration ttl) {
         LocalDateTime now = LocalDateTime.now();
 
         return MfaChallengeDomain.builder()
@@ -44,7 +41,7 @@ public record MfaChallengeDomain(
                 .purpose(purpose)
                 .failedAttempts(0)
                 .createdAt(now)
-                .expiresAt(now.plus(TTL))
+                .expiresAt(now.plus(ttl))
                 .build();
     }
 
@@ -70,12 +67,12 @@ public record MfaChallengeDomain(
         return usedAt != null;
     }
 
-    public boolean hasAttemptsLeft() {
-        return failedAttempts < MAX_FAILED_ATTEMPTS;
+    public boolean hasAttemptsLeft(int maxFailedAttempts) {
+        return failedAttempts < maxFailedAttempts;
     }
 
-    public boolean isUsable() {
-        return !isUsed() && !isExpired() && hasAttemptsLeft();
+    public boolean isUsable(int maxFailedAttempts) {
+        return !isUsed() && !isExpired() && hasAttemptsLeft(maxFailedAttempts);
     }
 
     public MfaChallengeDomain registerFailedAttempt() {

@@ -4,6 +4,7 @@ package com.auth.api.framework.shared.handler;
 import com.auth.api.framework.shared.handler.dto.ErrorResponse;
 import com.auth.api.core.shared.exception.BusinessException;
 import com.auth.api.core.shared.exception.NotFoundException;
+import com.auth.api.core.shared.exception.ServiceUnavailableException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
@@ -63,6 +64,24 @@ public class GlobalExceptionHandler
     }
 
     /**
+     * Dependência de infraestrutura fora do ar (ex.: Redis da blacklist). A operação é recusada
+     * em vez de seguir sem a garantia; o cliente pode tentar de novo.
+     */
+    @ExceptionHandler(ServiceUnavailableException.class)
+    public ResponseEntity<ErrorResponse> handleServiceUnavailable(
+            ServiceUnavailableException ex,
+            HttpServletRequest request
+    ) {
+        log.error("Service unavailable on {}: {}", request.getRequestURI(), ex.getMessage(), ex);
+
+        return buildResponse(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "Service temporarily unavailable. Try again later",
+                request.getRequestURI()
+        );
+    }
+
+    /**
      * Lock otimista: duas requisições concorrentes alteraram o mesmo registro
      * (ex.: o mesmo mfaToken/código enviado duas vezes ao mesmo tempo). Só uma vence.
      */
@@ -111,7 +130,7 @@ public class GlobalExceptionHandler
             AuthenticationException ex
     ) throws IOException {
 
-        buildSecurityReponse(
+        writeError(
                 response,
                 HttpStatus.UNAUTHORIZED,
                 "Authentication required",
@@ -132,7 +151,7 @@ public class GlobalExceptionHandler
                 ? "Invalid or missing CSRF token. Send the XSRF-TOKEN cookie value in the X-XSRF-TOKEN header"
                 : "You do not have permission to access this resource";
 
-        buildSecurityReponse(
+        writeError(
                 response,
                 HttpStatus.FORBIDDEN,
                 message,
@@ -169,7 +188,11 @@ public class GlobalExceptionHandler
                 );
     }
 
-    private void buildSecurityReponse(
+    /**
+     * Escreve o erro no mesmo formato do {@link ErrorResponse} para quem roda fora do
+     * DispatcherServlet (entry point, access denied handler e filtros de segurança).
+     */
+    public void writeError(
             HttpServletResponse response,
             HttpStatus status,
             String message,

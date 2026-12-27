@@ -1,5 +1,6 @@
 package com.auth.api.core.auth.application.service.mfa;
 
+import com.auth.api.core.auth.domain.TokenPolicy;
 import com.auth.api.core.auth.application.dto.response.ValidMfaChallenge;
 import com.auth.api.core.auth.application.port.in.mfa.HashMfaChallengeTokenUseCase;
 import com.auth.api.core.auth.application.port.out.MfaChallengePersistencePort;
@@ -22,12 +23,15 @@ public class MfaChallengeValidator {
     private final MfaChallengePersistencePort mfaChallengePersistencePort;
     private final HashMfaChallengeTokenUseCase hashMfaChallengeTokenUseCase;
     private final UserAuthenticationPersistencePort userAuthenticationPersistencePort;
+    private final TokenPolicy tokenPolicy;
 
     public MfaChallengeValidator(
             MfaChallengePersistencePort mfaChallengePersistencePort,
             HashMfaChallengeTokenUseCase hashMfaChallengeTokenUseCase,
-            UserAuthenticationPersistencePort userAuthenticationPersistencePort
+            UserAuthenticationPersistencePort userAuthenticationPersistencePort,
+            TokenPolicy tokenPolicy
     ) {
+        this.tokenPolicy = tokenPolicy;
         this.mfaChallengePersistencePort = mfaChallengePersistencePort;
         this.hashMfaChallengeTokenUseCase = hashMfaChallengeTokenUseCase;
         this.userAuthenticationPersistencePort = userAuthenticationPersistencePort;
@@ -41,7 +45,7 @@ public class MfaChallengeValidator {
                 .filter(c -> c.purpose() == expectedPurpose)
                 .orElseThrow(() -> new BusinessException(INVALID_MFA_TOKEN));
 
-        if (!challenge.isUsable()) {
+        if (!challenge.isUsable(tokenPolicy.mfaChallengeMaxAttempts())) {
             throw new BusinessException("MFA token is expired, was already used or has too many failed attempts. Sign in again");
         }
 
@@ -60,7 +64,7 @@ public class MfaChallengeValidator {
         MfaChallengeDomain updated = challenge.registerFailedAttempt();
         mfaChallengePersistencePort.save(updated);
 
-        if (!updated.hasAttemptsLeft()) {
+        if (!updated.hasAttemptsLeft(tokenPolicy.mfaChallengeMaxAttempts())) {
             return new BusinessException("Too many invalid MFA codes. Sign in again");
         }
 

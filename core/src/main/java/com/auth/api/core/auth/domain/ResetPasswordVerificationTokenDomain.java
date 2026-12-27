@@ -2,6 +2,7 @@ package com.auth.api.core.auth.domain;
 
 import lombok.Builder;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -15,7 +16,7 @@ public record ResetPasswordVerificationTokenDomain(
         LocalDateTime usedAt
 ) implements OneTimeToken {
 
-    public static ResetPasswordVerificationTokenDomain create(String userId, String otpHash) {
+    public static ResetPasswordVerificationTokenDomain create(String userId, String otpHash, Duration ttl) {
         LocalDateTime now = LocalDateTime.now();
 
         return ResetPasswordVerificationTokenDomain.builder()
@@ -23,7 +24,7 @@ public record ResetPasswordVerificationTokenDomain(
                 .userId(userId)
                 .otpCode(otpHash)
                 .createdAt(now)
-                .expiresAt(now.plus(DEFAULT_TTL))
+                .expiresAt(now.plus(ttl))
                 .build();
     }
 

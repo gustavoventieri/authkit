@@ -1,11 +1,15 @@
 package com.auth.api.framework.shared.email;
 
 import com.auth.api.core.shared.email.EmailTemplateUseCase;
+import com.auth.api.core.auth.domain.TokenPolicy;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
 
-import java.time.format.DateTimeFormatter;
+import java.time.Duration;
+import java.util.StringJoiner;
+
 
 @Service
 public class ThymeleafEmailTemplateService
@@ -13,9 +17,48 @@ public class ThymeleafEmailTemplateService
 
 
     private final TemplateEngine templateEngine;
+    private final String appName;
+    private final String emailCodeExpiration;
+    private final String mfaChallengeExpiration;
 
-    public ThymeleafEmailTemplateService(TemplateEngine templateEngine) {
+    public ThymeleafEmailTemplateService(
+            TemplateEngine templateEngine,
+            @Value("${spring.application.name}") String appName,
+            TokenPolicy tokenPolicy
+    ) {
         this.templateEngine = templateEngine;
+        this.appName = appName;
+        this.emailCodeExpiration = humanize(tokenPolicy.emailCodeTtl());
+        this.mfaChallengeExpiration = humanize(tokenPolicy.mfaChallengeTtl());
+    }
+
+    /**
+     * Todo template recebe o nome da aplicação (APP_NAME) e a validade real dos códigos,
+     * para o texto do e-mail acompanhar EMAIL_CODE_EXPIRATION_TIME e MFA_CHALLENGE_EXPIRATION_TIME.
+     */
+    private Context newContext() {
+        Context context = new Context();
+        context.setVariable("appName", appName);
+        context.setVariable("emailCodeExpiration", emailCodeExpiration);
+        context.setVariable("mfaChallengeExpiration", mfaChallengeExpiration);
+        return context;
+    }
+
+    /** Ex.: 10m -> "10 minutes", 1h30m -> "1 hour 30 minutes", 1d -> "1 day". */
+    static String humanize(Duration duration) {
+        long seconds = duration.toSeconds();
+        StringJoiner parts = new StringJoiner(" ");
+        append(parts, seconds / 86_400, "day");
+        append(parts, seconds % 86_400 / 3_600, "hour");
+        append(parts, seconds % 3_600 / 60, "minute");
+        append(parts, seconds % 60, "second");
+        return parts.length() == 0 ? "0 seconds" : parts.toString();
+    }
+
+    private static void append(StringJoiner parts, long amount, String unit) {
+        if (amount > 0) {
+            parts.add(amount + " " + unit + (amount == 1 ? "" : "s"));
+        }
     }
 
 
@@ -23,7 +66,7 @@ public class ThymeleafEmailTemplateService
     @Override
     public String buildVerificationEmail(String otpCode) {
 
-        Context context = new Context();
+        Context context = newContext();
 
         context.setVariable(
                 "otpCode",
@@ -43,7 +86,7 @@ public class ThymeleafEmailTemplateService
     @Override
     public String buildPasswordChangedEmail(String name) {
 
-        Context context = new Context();
+        Context context = newContext();
 
         context.setVariable(
                 "name",
@@ -59,7 +102,7 @@ public class ThymeleafEmailTemplateService
     @Override
     public String buildMfaEnabledEmail(String name) {
 
-        Context context = new Context();
+        Context context = newContext();
 
         context.setVariable(
                 "name",
@@ -75,7 +118,7 @@ public class ThymeleafEmailTemplateService
     @Override
     public String buildMfaResetEmail(String name) {
 
-        Context context = new Context();
+        Context context = newContext();
 
         context.setVariable(
                 "name",
@@ -91,7 +134,7 @@ public class ThymeleafEmailTemplateService
     @Override
     public String buildMfaSetupCodeEmail(String name, String otpCode) {
 
-        Context context = new Context();
+        Context context = newContext();
 
         context.setVariable(
                 "name",
@@ -115,7 +158,7 @@ public class ThymeleafEmailTemplateService
             String otpCode
     ) {
 
-        Context context = new Context();
+        Context context = newContext();
 
         context.setVariable(
                 "name",
@@ -143,10 +186,7 @@ public class ThymeleafEmailTemplateService
             String dateTime
     ) {
 
-        Context context = new Context();
-
-        DateTimeFormatter formatter =
-                DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm");
+        Context context = newContext();
 
         context.setVariable(
                 "name",
@@ -179,7 +219,7 @@ public class ThymeleafEmailTemplateService
     @Override
     public String buildResetPasswordEmail(String otpCode) {
 
-        Context context = new Context();
+        Context context = newContext();
 
         context.setVariable(
                 "otpCode",

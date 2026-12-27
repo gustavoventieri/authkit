@@ -1,5 +1,6 @@
 package com.auth.api.core.auth.application.service.refreshToken;
 
+import com.auth.api.core.auth.application.port.out.AccessTokenBlacklistPort;
 import com.auth.api.core.auth.application.dto.response.AuthResponse;
 import com.auth.api.core.auth.application.port.in.accessToken.GenerateAccessTokenUseCase;
 import com.auth.api.core.auth.application.port.in.refreshToken.HashRefreshTokenUseCase;
@@ -17,17 +18,20 @@ public class RenewRefreshTokenService implements RenewRefreshTokenUseCase {
     private final UserAuthenticationPersistencePort userAuthenticationPersistencePort;
     private final GenerateAccessTokenUseCase generateAccessTokenUseCase;
     private final HashRefreshTokenUseCase hashRefreshTokenUseCase;
+    private final AccessTokenBlacklistPort accessTokenBlacklistPort;
 
     public RenewRefreshTokenService(
             RefreshTokenPersistencePort refreshTokenRepositoryPort,
             UserAuthenticationPersistencePort userAuthenticationPersistencePort,
             GenerateAccessTokenUseCase generateAccessTokenUseCase,
-            HashRefreshTokenUseCase hashRefreshTokenUseCase
+            HashRefreshTokenUseCase hashRefreshTokenUseCase,
+            AccessTokenBlacklistPort accessTokenBlacklistPort
     ) {
         this.refreshTokenRepositoryPort = refreshTokenRepositoryPort;
         this.userAuthenticationPersistencePort = userAuthenticationPersistencePort;
         this.generateAccessTokenUseCase = generateAccessTokenUseCase;
         this.hashRefreshTokenUseCase = hashRefreshTokenUseCase;
+        this.accessTokenBlacklistPort = accessTokenBlacklistPort;
     }
 
     @Override
@@ -53,11 +57,13 @@ public class RenewRefreshTokenService implements RenewRefreshTokenUseCase {
         // continuaria renovando o access token até ele expirar. A sessão é revogada para que
         // reativar o usuário não "ressuscite" sessões antigas.
         if (!userDomain.isActiveAndVerified()) {
+            // Derruba também os access tokens ainda válidos desta sessão
+            accessTokenBlacklistPort.revokeSession(storedToken.publicId());
             refreshTokenRepositoryPort.save(storedToken.revoke());
             throw new BusinessException("User not Active");
         }
 
-        String accessToken = generateAccessTokenUseCase.execute(userDomain.id(), userDomain.role());
+        String accessToken = generateAccessTokenUseCase.execute(userDomain.id(), userDomain.role(), storedToken.publicId());
 
         return new AuthResponse(accessToken, refreshToken);
     }

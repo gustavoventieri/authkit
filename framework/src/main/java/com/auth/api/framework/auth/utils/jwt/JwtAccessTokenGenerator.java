@@ -24,7 +24,7 @@ public class JwtAccessTokenGenerator implements GenerateAccessTokenUseCase {
     }
 
     @Override
-    public String execute(String userId, Roles role) {
+    public String execute(String userId, Roles role, String sessionId) {
 
         Instant now = Instant.now();
 
@@ -33,6 +33,7 @@ public class JwtAccessTokenGenerator implements GenerateAccessTokenUseCase {
                 .withIssuer(properties.issuer())
                 .withSubject(userId)
                 .withClaim("role", role.name())
+                .withClaim("sid", sessionId)
                 .withIssuedAt(Date.from(now))
                 .withExpiresAt(Date.from(now.plus(properties.expiration())))
                 .sign(algorithm);

@@ -5,13 +5,12 @@ import com.auth.api.core.user.domain.UserDomain;
 import com.auth.api.framework.user.adapter.cast.UserCast;
 import com.auth.api.framework.user.adapter.port.out.persistence.SpringUserDataRepository;
 import com.auth.api.core.user.application.port.out.UserAuthenticationPersistencePort;
-import com.auth.api.core.user.application.port.out.UserRepositoryPort;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
 
 @Repository
-public class UserRepositoryAdapter implements UserRepositoryPort, UserAuthenticationPersistencePort {
+public class UserRepositoryAdapter implements UserAuthenticationPersistencePort {
 
     private final SpringUserDataRepository springUserDataRepository;
 
