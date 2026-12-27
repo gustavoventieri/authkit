@@ -1,6 +1,7 @@
 package com.auth.api.framework.shared.email;
 
 import com.auth.api.core.shared.email.EmailTemplateUseCase;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
@@ -13,9 +14,21 @@ public class ThymeleafEmailTemplateService
 
 
     private final TemplateEngine templateEngine;
+    private final String appName;
 
-    public ThymeleafEmailTemplateService(TemplateEngine templateEngine) {
+    public ThymeleafEmailTemplateService(
+            TemplateEngine templateEngine,
+            @Value("${spring.application.name}") String appName
+    ) {
         this.templateEngine = templateEngine;
+        this.appName = appName;
+    }
+
+    /** Todo template recebe o nome da aplicação (APP_NAME) para usar no texto e no layout. */
+    private Context newContext() {
+        Context context = new Context();
+        context.setVariable("appName", appName);
+        return context;
     }
 
 
@@ -23,7 +36,7 @@ public class ThymeleafEmailTemplateService
     @Override
     public String buildVerificationEmail(String otpCode) {
 
-        Context context = new Context();
+        Context context = newContext();
 
         context.setVariable(
                 "otpCode",
@@ -43,7 +56,7 @@ public class ThymeleafEmailTemplateService
     @Override
     public String buildPasswordChangedEmail(String name) {
 
-        Context context = new Context();
+        Context context = newContext();
 
         context.setVariable(
                 "name",
@@ -59,7 +72,7 @@ public class ThymeleafEmailTemplateService
     @Override
     public String buildMfaEnabledEmail(String name) {
 
-        Context context = new Context();
+        Context context = newContext();
 
         context.setVariable(
                 "name",
@@ -75,7 +88,7 @@ public class ThymeleafEmailTemplateService
     @Override
     public String buildMfaResetEmail(String name) {
 
-        Context context = new Context();
+        Context context = newContext();
 
         context.setVariable(
                 "name",
@@ -91,7 +104,7 @@ public class ThymeleafEmailTemplateService
     @Override
     public String buildMfaSetupCodeEmail(String name, String otpCode) {
 
-        Context context = new Context();
+        Context context = newContext();
 
         context.setVariable(
                 "name",
@@ -115,7 +128,7 @@ public class ThymeleafEmailTemplateService
             String otpCode
     ) {
 
-        Context context = new Context();
+        Context context = newContext();
 
         context.setVariable(
                 "name",
@@ -143,7 +156,7 @@ public class ThymeleafEmailTemplateService
             String dateTime
     ) {
 
-        Context context = new Context();
+        Context context = newContext();
 
         DateTimeFormatter formatter =
                 DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm");
@@ -179,7 +192,7 @@ public class ThymeleafEmailTemplateService
     @Override
     public String buildResetPasswordEmail(String otpCode) {
 
-        Context context = new Context();
+        Context context = newContext();
 
         context.setVariable(
                 "otpCode",
