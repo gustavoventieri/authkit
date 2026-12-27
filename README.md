@@ -117,7 +117,7 @@ authkit/
 │       │       └── service/           # Business rule implementations
 │       ├── user/
 │       │   ├── domain/                # User
-│       │   └── application/           # User use cases + services
+│       │   └── application/           # User persistence ports
 │       └── shared/                    # Exceptions, enums (Roles), email, transaction
 │
 └── framework/                         # Infrastructure layer (Spring Boot)
