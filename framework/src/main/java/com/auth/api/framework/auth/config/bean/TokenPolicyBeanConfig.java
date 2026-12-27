@@ -14,7 +14,8 @@ public class TokenPolicyBeanConfig {
                 properties.sessionExpiration(),
                 properties.mfaChallengeExpiration(),
                 properties.mfaChallengeMaxAttempts(),
-                properties.emailCodeExpiration()
+                properties.emailCodeExpiration(),
+                properties.emailCodeResendInterval()
         );
     }
 }

@@ -15,7 +15,7 @@ class ThymeleafEmailTemplateServiceTest {
     private final ThymeleafEmailTemplateService service = new ThymeleafEmailTemplateService(
             engine(),
             "AuthKit",
-            new TokenPolicy(Duration.ofDays(30), Duration.ofMinutes(7), 5, Duration.ofMinutes(15))
+            new TokenPolicy(Duration.ofDays(30), Duration.ofMinutes(7), 5, Duration.ofMinutes(15), Duration.ofSeconds(60))
     );
 
     @Test

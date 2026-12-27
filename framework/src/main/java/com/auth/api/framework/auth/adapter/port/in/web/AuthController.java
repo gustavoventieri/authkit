@@ -3,8 +3,10 @@ package com.auth.api.framework.auth.adapter.port.in.web;
 import com.auth.api.core.auth.application.dto.response.MfaChallengeResponse;
 import com.auth.api.core.auth.application.port.in.sign.SignInUseCase;
 import com.auth.api.core.auth.application.port.in.sign.SignUpUseCase;
+import com.auth.api.core.auth.application.port.in.emailVerification.ResendEmailVerificationCodeUseCase;
 import com.auth.api.core.auth.application.port.in.emailVerification.VerifyEmailVerificationTokenUseCase;
 import com.auth.api.framework.auth.adapter.dto.EmailVerificationRequestValidator;
+import com.auth.api.framework.auth.adapter.dto.ResendVerificationCodeRequestValidator;
 import com.auth.api.framework.auth.adapter.dto.SignInRequestValidator;
 import com.auth.api.framework.auth.adapter.dto.SignUpRequestValidator;
 import com.auth.api.framework.auth.adapter.dto.response.MfaChallengeResponseDTO;
@@ -29,16 +31,19 @@ public class AuthController {
     private final SignInUseCase signInUseCase;
     private final SignUpUseCase signUpUseCase;
     private final VerifyEmailVerificationTokenUseCase verifyEmailVerificationTokenUseCase;
+    private final ResendEmailVerificationCodeUseCase resendEmailVerificationCodeUseCase;
 
     public AuthController(
             SignInUseCase signInUseCase,
             SignUpUseCase signUpUseCase,
-            VerifyEmailVerificationTokenUseCase verifyEmailVerificationTokenUseCase
+            VerifyEmailVerificationTokenUseCase verifyEmailVerificationTokenUseCase,
+            ResendEmailVerificationCodeUseCase resendEmailVerificationCodeUseCase
     ) {
         this.signInUseCase = signInUseCase;
         this.signUpUseCase = signUpUseCase;
         this.verifyEmailVerificationTokenUseCase =
                 verifyEmailVerificationTokenUseCase;
+        this.resendEmailVerificationCodeUseCase = resendEmailVerificationCodeUseCase;
     }
 
     @PostMapping("/sign-in")
@@ -167,5 +172,20 @@ public class AuthController {
                         "Email verified successfully. Set up MFA to continue",
                         MfaChallengeResponseDTO.from(response)
                 ));
+    }
+
+    @PostMapping("/verify-email/resend")
+    @Operation(
+            summary = "Resend verification code",
+            description = "Sends a new verification code to an account that is not verified yet. The previous "
+                    + "code stops working. The response is the same whether the email exists or not."
+    )
+    @ApiResponse(responseCode = "200", description = "Request accepted")
+    public ResponseEntity<ControllerResponseDTO<String>> resendVerificationCode(
+            @Valid @RequestBody ResendVerificationCodeRequestValidator request
+    ) {
+        String message = resendEmailVerificationCodeUseCase.execute(request.email());
+
+        return ResponseEntity.ok(new ControllerResponseDTO<>(message, null));
     }
 }

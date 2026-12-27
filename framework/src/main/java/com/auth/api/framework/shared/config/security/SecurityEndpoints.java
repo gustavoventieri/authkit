@@ -9,6 +9,7 @@ public final class SecurityEndpoints {
             "/auth/sign-in",
             "/auth/sign-up",
             "/auth/verify-email",
+            "/auth/verify-email/resend",
             "/auth/password/forgot",
             "/auth/password/verify",
             "/auth/password/reset",
@@ -18,6 +19,8 @@ public final class SecurityEndpoints {
             "/auth/mfa/recovery",
 
             "/sessions/refresh",
+            // Só depende do refresh token: precisa funcionar mesmo com o access token já expirado
+            "/sessions/logout",
 
             "/.well-known/jwks.json",
             "/.well-known/public-key.pem",
@@ -36,6 +39,7 @@ public final class SecurityEndpoints {
             "/auth/sign-in",
             "/auth/sign-up",
             "/auth/verify-email",
+            "/auth/verify-email/resend",
             "/auth/password/forgot",
             "/auth/password/verify",
             "/auth/password/reset",
@@ -51,6 +55,7 @@ public final class SecurityEndpoints {
         return path.equals("/auth/sign-in")
                 || path.equals("/auth/sign-up")
                 || path.equals("/auth/verify-email")
+                || path.equals("/auth/verify-email/resend")
                 || path.equals("/auth/password/forgot")
                 || path.equals("/auth/password/verify")
                 || path.equals("/auth/password/reset")
@@ -59,6 +64,7 @@ public final class SecurityEndpoints {
                 || path.equals("/auth/mfa/totp/verify")
                 || path.equals("/auth/mfa/recovery")
                 || path.equals("/sessions/refresh")
+                || path.equals("/sessions/logout")
                 || path.equals("/.well-known/jwks.json")
                 || path.equals("/.well-known/public-key.pem")
                 || path.equals("/scalar")

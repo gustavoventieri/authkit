@@ -13,8 +13,10 @@ spring:
 springdoc:
   api-docs:
     enabled: true
-  scalar:
-    enabled: true
+
+# A UI do Scalar usa o prefixo "scalar." (não "springdoc.scalar.")
+scalar:
+  enabled: true
 
 management:
   endpoint:

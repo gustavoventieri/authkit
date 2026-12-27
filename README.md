@@ -165,6 +165,7 @@ All routes use the `/api/v1` context path.
 |----------|-----------------------------------|-----------------------------------------------------------|:------------------:|
 | `POST`   | `/auth/sign-up`                   | Creates a user and sends an OTP code by email             | Public             |
 | `POST`   | `/auth/verify-email`              | Verifies the OTP code and returns the MFA setup challenge | Public             |
+| `POST`   | `/auth/verify-email/resend`       | Sends a new verification code to an unverified account    | Public             |
 | `POST`   | `/auth/sign-in`                   | Validates the password and returns an MFA challenge (`mfaToken`) | Public      |
 | `POST`   | `/auth/password/forgot`           | Sends a password reset code by email                      | Public             |
 | `POST`   | `/auth/password/verify`           | Checks whether a password reset code is valid             | Public             |
@@ -173,6 +174,7 @@ All routes use the `/api/v1` context path.
 | `POST`   | `/auth/mfa/totp/setup/confirm`    | Confirms the first code, enables MFA and creates the session | `mfaToken`      |
 | `POST`   | `/auth/mfa/totp/verify`           | Validates the TOTP code and creates the session           | `mfaToken`         |
 | `POST`   | `/auth/mfa/recovery`              | Signs in with a recovery code                             | `mfaToken`         |
+| `GET`    | `/me`                             | Authenticated user: name, email, role and permissions     | JWT                |
 | `GET`    | `/hub`                            | Links the authenticated user can access                   | JWT                |
 | `POST`   | `/admin/users/{userId}/mfa/reset` | Resets MFA for users who lost their phone and codes       | JWT + ADMIN + CSRF |
 | `GET`    | `/admin/roles`                    | Lists roles                                               | JWT + ADMIN        |
@@ -237,6 +239,7 @@ A link without roles and permissions is shown only to admins. New attributes (ne
 - **Opaque refresh token**, randomly generated and stored **only as a hash** (never in plain text) — the same pattern is applied to the email verification OTP code.
 - **Mandatory TOTP MFA** (RFC 6238): secret encrypted with **AES-256-GCM** (`MFA_ENCRYPTION_KEY`), single-use login challenge with a configurable expiration and attempt limit, code reuse blocking, and recovery codes stored only as hashes.
 - **BCrypt** password hashing with a *strength* configurable through an environment variable.
+- **Password policy** on sign-up and password reset: 8 to 72 characters (and at most 72 bytes, the BCrypt limit) with an uppercase letter, a lowercase letter, a number and a special character.
 - **`httpOnly` + `secure` + `SameSite=Strict` cookies** for access and refresh tokens, mitigating XSS and CSRF in token delivery.
 - **CSRF protection** in SPA mode (`csrf.spa()`): `XSRF-TOKEN` cookie + `X-XSRF-TOKEN` header, with exceptions only for the public authentication endpoints.
 - **Optimistic locking** (`@Version`) on users, MFA challenges, TOTP secrets and recovery codes: concurrent requests cannot reuse the same challenge/code or overwrite each other's changes (409).
@@ -282,9 +285,12 @@ Every value comes from environment variables (or `framework/env.properties`, imp
 |----------|-------------|
 | `APP_NAME` | Application name (API docs, emails) |
 | `APP_PORT` | HTTP port |
+| `CORS_ALLOWED_ORIGINS` | Comma-separated front-end origins allowed to call the API with cookies (e.g. `http://localhost:3000`) |
+| `COOKIE_DOMAIN` | Domain of the session and `XSRF-TOKEN` cookies. Empty = API host only; with `app.example.com` + `api.example.com` use `example.com` |
 | `APP_PROFILE` | Spring profile: `development` or `production` |
 | `APP_CONTACT_NAME`, `APP_CONTACT_EMAIL`, `APP_CONTACT_URL`, `APP_REPOSITORY_URL` | Contact and repository shown in the API docs |
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` | PostgreSQL connection |
+| `DB_SCHEMA` | Schema of the tables (e.g. `DataWarehouse`); created by Flyway if missing, upper case preserved |
 | `BLACK_LIST_ENABLED` | `true` / `false` — enables the access token blacklist |
 | `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASS` | Redis connection |
 | `JWT_PRIVATE_KEY` | RSA private key (PKCS#8 PEM, `\n` escaped); empty = ephemeral key pair (development only) |
@@ -295,6 +301,7 @@ Every value comes from environment variables (or `framework/env.properties`, imp
 | `MFA_CHALLENGE_EXPIRATION_TIME` | MFA challenge lifetime (e.g. `5m`) |
 | `MFA_CHALLENGE_MAX_ATTEMPTS` | Wrong codes accepted per MFA challenge |
 | `EMAIL_CODE_EXPIRATION_TIME` | Lifetime of email codes (verification and password reset) |
+| `EMAIL_CODE_RESEND_INTERVAL` | Minimum interval between two verification codes for the same account (e.g. `60s`) |
 | `BCRYPT_FACTOR` | BCrypt strength |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | SMTP server |
 | `MFA_ENCRYPTION_KEY` | AES-256 key (Base64, 32 bytes) encrypting the TOTP secrets |
