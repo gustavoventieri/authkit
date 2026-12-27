@@ -2,7 +2,6 @@ package com.auth.api.framework.auth.utils.jwt;
 
 import com.auth.api.core.auth.application.port.in.accessToken.VerifyAccessTokenUseCase;
 import com.auth.api.core.auth.domain.AccessTokenClaims;
-import com.auth.api.core.shared.enumerated.Roles;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.JWTVerifier;
 import com.auth0.jwt.algorithms.Algorithm;
@@ -43,26 +42,15 @@ public class JwtAccessTokenVerifier implements VerifyAccessTokenUseCase {
             return Optional.empty();
         }
 
-        Roles role = parseRole(jwt.getClaim("role").asString());
+        String role = jwt.getClaim("role").asString();
         String sessionId = jwt.getClaim("sid").asString();
         Instant issuedAt = jwt.getIssuedAtAsInstant();
 
-        if (role == null || isBlank(jwt.getSubject()) || isBlank(sessionId) || issuedAt == null) {
+        if (isBlank(role) || isBlank(jwt.getSubject()) || isBlank(sessionId) || issuedAt == null) {
             return Optional.empty();
         }
 
         return Optional.of(new AccessTokenClaims(jwt.getSubject(), role, sessionId, issuedAt));
-    }
-
-    private static Roles parseRole(String value) {
-        if (value == null) {
-            return null;
-        }
-        try {
-            return Roles.valueOf(value);
-        } catch (IllegalArgumentException ex) {
-            return null;
-        }
     }
 
     private static boolean isBlank(String value) {

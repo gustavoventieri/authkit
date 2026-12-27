@@ -6,7 +6,6 @@ import com.auth.api.core.auth.application.port.in.refreshToken.HashRefreshTokenU
 import com.auth.api.core.auth.application.port.out.AccessTokenBlacklistPort;
 import com.auth.api.core.auth.application.port.out.RefreshTokenPersistencePort;
 import com.auth.api.core.auth.domain.RefreshTokenDomain;
-import com.auth.api.core.shared.enumerated.Roles;
 import com.auth.api.core.shared.exception.BusinessException;
 import com.auth.api.core.user.application.port.out.UserAuthenticationPersistencePort;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,7 +43,7 @@ class RenewRefreshTokenServiceTest {
     @Test
     void newAccessTokenCarriesTheSessionId() {
         when(users.findById(USER_ID)).thenReturn(Optional.of(activeUser()));
-        when(generateAccessToken.execute(USER_ID, Roles.USER, SESSION_ID)).thenReturn("access");
+        when(generateAccessToken.execute(USER_ID, "USER", SESSION_ID)).thenReturn("access");
 
         AuthResponse response = service.execute("raw");
 

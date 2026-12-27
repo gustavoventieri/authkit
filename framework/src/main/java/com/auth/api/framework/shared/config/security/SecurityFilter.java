@@ -71,7 +71,7 @@ public class SecurityFilter extends OncePerRequestFilter {
 
     private static void authenticate(AccessTokenClaims claims) {
         Collection<SimpleGrantedAuthority> grantedRoles =
-                Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + claims.role().name()));
+                Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + claims.role()));
 
         UsernamePasswordAuthenticationToken authentication =
                 new UsernamePasswordAuthenticationToken(claims.userId(), null, grantedRoles);

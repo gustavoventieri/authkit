@@ -63,7 +63,7 @@ public class RenewRefreshTokenService implements RenewRefreshTokenUseCase {
             throw new BusinessException("User not Active");
         }
 
-        String accessToken = generateAccessTokenUseCase.execute(userDomain.id(), userDomain.role(), storedToken.publicId());
+        String accessToken = generateAccessTokenUseCase.execute(userDomain.id(), userDomain.role().name(), storedToken.publicId());
 
         return new AuthResponse(accessToken, refreshToken);
     }

@@ -1,7 +1,7 @@
 package com.auth.api.core.user.domain;
 
 import com.auth.api.core.shared.enumerated.MfaStatus;
-import com.auth.api.core.shared.enumerated.Roles;
+import com.auth.api.core.access.domain.RoleDomain;
 import lombok.Builder;
 
 import java.time.LocalDateTime;
@@ -15,7 +15,7 @@ public record UserDomain(
         String name,
         String email,
         String password,
-        Roles role,
+        RoleDomain role,
         boolean isVerified,
         boolean isActive,
         MfaStatus mfaStatus,
@@ -28,7 +28,8 @@ public record UserDomain(
     public static UserDomain create(
             String name,
             String email,
-            String hashedPassword
+            String hashedPassword,
+            RoleDomain defaultRole
     ) {
         LocalDateTime now = LocalDateTime.now();
 
@@ -37,7 +38,7 @@ public record UserDomain(
                 .name(formatName(name))
                 .email(email)
                 .password(hashedPassword)
-                .role(Roles.USER)
+                .role(defaultRole)
                 .isVerified(false)
                 .isActive(true)
                 .mfaStatus(MfaStatus.PENDING)

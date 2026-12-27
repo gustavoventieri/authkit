@@ -2,7 +2,7 @@ package com.auth.api.core.support;
 
 import com.auth.api.core.auth.domain.RefreshTokenDomain;
 import com.auth.api.core.shared.enumerated.MfaStatus;
-import com.auth.api.core.shared.enumerated.Roles;
+import com.auth.api.core.access.domain.RoleDomain;
 import com.auth.api.core.shared.transaction.TransactionManager;
 import com.auth.api.core.user.domain.UserDomain;
 
@@ -25,7 +25,7 @@ public final class TestFixtures {
                 .name("Jane Doe")
                 .email("jane@example.com")
                 .password("hashed")
-                .role(Roles.USER)
+                .role(new RoleDomain(2L, RoleDomain.USER))
                 .isVerified(true)
                 .isActive(true)
                 .mfaStatus(MfaStatus.ENABLED)

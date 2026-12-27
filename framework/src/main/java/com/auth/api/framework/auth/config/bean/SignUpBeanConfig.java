@@ -1,5 +1,6 @@
 package com.auth.api.framework.auth.config.bean;
 
+import com.auth.api.core.access.application.port.out.RolePersistencePort;
 import com.auth.api.core.auth.domain.TokenPolicy;
 import com.auth.api.core.auth.application.port.in.emailVerification.GenerateEmailVerificationTokenUseCase;
 import com.auth.api.core.auth.application.port.in.emailVerification.HashEmailVerificationTokenUseCase;
@@ -27,7 +28,8 @@ public class SignUpBeanConfig {
             EmailPort emailPort,
             EmailTemplateUseCase emailTemplateUseCase,
             TransactionManager transactionManager,
-            TokenPolicy tokenPolicy
+            TokenPolicy tokenPolicy,
+            RolePersistencePort rolePersistencePort
     ){
         return new SignUpService(
                  userAuthenticationPort,
@@ -38,7 +40,8 @@ public class SignUpBeanConfig {
                  emailPort,
                  emailTemplateUseCase,
                  transactionManager,
-                 tokenPolicy
+                 tokenPolicy,
+                 rolePersistencePort
         );
     }
 }

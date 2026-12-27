@@ -3,7 +3,8 @@ package com.auth.api.framework.auth.adapter.port.out.persistence;
 import com.auth.api.core.auth.application.port.out.RefreshTokenPersistencePort;
 import com.auth.api.core.auth.domain.RefreshTokenDomain;
 import com.auth.api.core.shared.enumerated.MfaStatus;
-import com.auth.api.core.shared.enumerated.Roles;
+import com.auth.api.core.access.domain.RoleDomain;
+import com.auth.api.framework.access.adapter.port.out.persistence.repository.SpringRoleDataRepository;
 import com.auth.api.framework.support.TestcontainersConfiguration;
 import com.auth.api.framework.user.adapter.port.out.persistence.SpringUserDataRepository;
 import com.auth.api.framework.user.adapter.port.out.persistence.UserEntity;
@@ -28,6 +29,9 @@ class RefreshTokenRepositoryAdapterTest {
 
     @Autowired
     SpringUserDataRepository users;
+
+    @Autowired
+    SpringRoleDataRepository roles;
 
     @Test
     void activeSessionsExcludeRevokedAndExpiredOnesNewestFirst() {
@@ -66,7 +70,7 @@ class RefreshTokenRepositoryAdapterTest {
                 .name("Jane Doe")
                 .email(id + "@example.com")
                 .password("hashed")
-                .role(Roles.USER)
+                .role(roles.findByName(RoleDomain.USER).orElseThrow())
                 .verified(true)
                 .active(true)
                 .mfaStatus(MfaStatus.ENABLED)

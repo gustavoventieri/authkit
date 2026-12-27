@@ -3,7 +3,6 @@ package com.auth.api.core.auth.application.service.accessToken;
 import com.auth.api.core.auth.application.port.in.accessToken.VerifyAccessTokenUseCase;
 import com.auth.api.core.auth.application.port.out.AccessTokenBlacklistPort;
 import com.auth.api.core.auth.domain.AccessTokenClaims;
-import com.auth.api.core.shared.enumerated.Roles;
 import com.auth.api.core.shared.exception.ServiceUnavailableException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,7 +17,7 @@ import static org.mockito.Mockito.*;
 class AuthenticateAccessTokenServiceTest {
 
     private final AccessTokenClaims claims =
-            new AccessTokenClaims("user-1", Roles.USER, "session-1", Instant.parse("2026-01-01T00:00:00Z"));
+            new AccessTokenClaims("user-1", "USER", "session-1", Instant.parse("2026-01-01T00:00:00Z"));
 
     private VerifyAccessTokenUseCase verifier;
     private AccessTokenBlacklistPort blacklist;

@@ -1,7 +1,6 @@
 package com.auth.api.framework.auth.utils.jwt;
 
 import com.auth.api.core.auth.domain.AccessTokenClaims;
-import com.auth.api.core.shared.enumerated.Roles;
 import com.auth.api.framework.auth.adapter.port.in.web.JwksController;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
@@ -25,11 +24,11 @@ class JwtRs256Test {
 
     @Test
     void tokenSignedWithPrivateKeyIsValidatedByApiAndByConsumerUsingOnlyJwks() throws Exception {
-        String token = new JwtAccessTokenGenerator(props, keys).execute("user-1", Roles.values()[0], "session-1");
+        String token = new JwtAccessTokenGenerator(props, keys).execute("user-1", "USER", "session-1");
 
         AccessTokenClaims claims = new JwtAccessTokenVerifier(props, keys).execute(token).orElseThrow();
         assertEquals("user-1", claims.userId());
-        assertEquals(Roles.values()[0], claims.role());
+        assertEquals("USER", claims.role());
         assertEquals("session-1", claims.sessionId());
         assertNotNull(claims.issuedAt());
 
@@ -47,7 +46,7 @@ class JwtRs256Test {
     @Test
     void tokenFromAnotherKeyIsRejected() {
         JwtKeyProvider other = new JwtKeyProvider(props);
-        String forged = new JwtAccessTokenGenerator(props, other).execute("user-1", Roles.values()[0], "session-1");
+        String forged = new JwtAccessTokenGenerator(props, other).execute("user-1", "USER", "session-1");
         assertTrue(new JwtAccessTokenVerifier(props, keys).execute(forged).isEmpty());
     }
 
@@ -57,7 +56,7 @@ class JwtRs256Test {
         String withoutSid = JWT.create()
                 .withIssuer("test-issuer")
                 .withSubject("user-1")
-                .withClaim("role", Roles.values()[0].name())
+                .withClaim("role", "USER")
                 .withIssuedAt(java.time.Instant.now())
                 .withExpiresAt(java.time.Instant.now().plusSeconds(60))
                 .sign(Algorithm.RSA256(keys.publicKey(), keys.privateKey()));

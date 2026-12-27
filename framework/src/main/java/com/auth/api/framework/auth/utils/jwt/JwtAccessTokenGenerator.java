@@ -3,7 +3,6 @@ package com.auth.api.framework.auth.utils.jwt;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.auth.api.core.auth.application.port.in.accessToken.GenerateAccessTokenUseCase;
-import com.auth.api.core.shared.enumerated.Roles;
 
 import org.springframework.stereotype.Component;
 
@@ -24,7 +23,7 @@ public class JwtAccessTokenGenerator implements GenerateAccessTokenUseCase {
     }
 
     @Override
-    public String execute(String userId, Roles role, String sessionId) {
+    public String execute(String userId, String role, String sessionId) {
 
         Instant now = Instant.now();
 
@@ -32,7 +31,7 @@ public class JwtAccessTokenGenerator implements GenerateAccessTokenUseCase {
                 .withKeyId(keys.keyId())
                 .withIssuer(properties.issuer())
                 .withSubject(userId)
-                .withClaim("role", role.name())
+                .withClaim("role", role)
                 .withClaim("sid", sessionId)
                 .withIssuedAt(Date.from(now))
                 .withExpiresAt(Date.from(now.plus(properties.expiration())))
