@@ -4,6 +4,7 @@ import com.auth.api.core.auth.application.port.in.accessToken.AuthenticateAccess
 import com.auth.api.core.shared.exception.ServiceUnavailableException;
 import com.auth.api.framework.shared.handler.GlobalExceptionHandler;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.NonNull;
 import org.springframework.http.HttpStatus;
 import com.auth.api.core.auth.domain.AccessTokenClaims;
 import com.auth.api.framework.auth.adapter.port.in.web.support.AuthCookieWriter;
@@ -38,7 +39,7 @@ public class SecurityFilter extends OncePerRequestFilter {
     }
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
+    protected void doFilterInternal(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response, @NonNull FilterChain filterChain) throws ServletException, IOException {
         // Token inválido ou revogado segue sem autenticação: o entry point responde 401
         try {
             authenticateAccessTokenUseCase.execute(getAccessToken(request))

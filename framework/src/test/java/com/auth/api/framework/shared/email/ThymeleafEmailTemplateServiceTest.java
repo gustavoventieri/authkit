@@ -35,6 +35,11 @@ class ThymeleafEmailTemplateServiceTest {
     }
 
     @Test
+    void passwordChangedEmailSaysEverySessionWasSignedOut() {
+        assertTrue(service.buildPasswordChangedEmail("Jane").contains("every session was signed out"));
+    }
+
+    @Test
     void everyTemplateRendersWithTheAppNameAndNoPlaceholders() {
         List<String> emails = List.of(
                 service.buildVerificationEmail("123456"),
