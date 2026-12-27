@@ -2,6 +2,10 @@ spring:
   config:
     import: "optional:file:env.properties"
 
+  profiles:
+    # Perfil usado quando SPRING_PROFILES_ACTIVE não é definido (development | production)
+    default: development
+
   application:
     name: ${APP_NAME}
 
@@ -45,12 +49,11 @@ spring:
       # O schema é gerenciado pelo Flyway; o Hibernate só confere se as entidades batem com ele
       ddl-auto: validate
 
-    show-sql: true
+    show-sql: false
     open-in-view: false
 
     properties:
       hibernate:
-        format_sql: true
         jdbc:
           time_zone: UTC
 
@@ -59,12 +62,6 @@ management:
     redis:
       # Só checa o Redis no health quando a blacklist está ativa
       enabled: ${BLACK_LIST_ENABLED:false}
-
-springdoc:
-  scalar:
-    enabled: true
-    theme: dark
-
 
 server:
   port: ${APP_PORT}
