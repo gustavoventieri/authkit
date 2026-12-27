@@ -21,9 +21,10 @@ RUN chmod +x mvnw \
 ############################
 FROM eclipse-temurin:21.0.13_9-jre-alpine-3.24 AS runner
 
-# Aplica os patches de segurança do Alpine e remove o gnupg, que não é usado em runtime.
+# Aplica os patches de segurança do Alpine e remove pacotes que não são usados em runtime:
+# gnupg e coreutils (CVEs sem correção; o BusyBox cobre os comandos básicos e o java não depende deles).
 RUN apk upgrade --no-cache \
-    && apk del --no-cache gnupg
+    && apk del --no-cache gnupg coreutils coreutils-env coreutils-fmt coreutils-sha512sum
 
 # Usuário de sistema sem shell, sem home e com UID/GID fixos (compatível com runAsNonRoot).
 RUN addgroup -S -g 10001 appuser \
