@@ -1,6 +1,10 @@
 package com.auth.api.framework.shared.config.security;
 
-import com.auth.api.core.auth.application.port.in.accessToken.VerifyAccessTokenUseCase;
+import com.auth.api.core.auth.application.port.in.accessToken.AuthenticateAccessTokenUseCase;
+import com.auth.api.core.shared.exception.ServiceUnavailableException;
+import com.auth.api.framework.shared.handler.GlobalExceptionHandler;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import com.auth.api.core.auth.domain.AccessTokenClaims;
 import com.auth.api.framework.auth.adapter.port.in.web.support.AuthCookieWriter;
 import jakarta.servlet.FilterChain;
@@ -18,20 +22,38 @@ import java.io.IOException;
 import java.util.Collection;
 import java.util.Collections;
 
+@Slf4j
 @Component
 public class SecurityFilter extends OncePerRequestFilter {
 
-    private final VerifyAccessTokenUseCase verifyAccessTokenUseCase;
+    private final AuthenticateAccessTokenUseCase authenticateAccessTokenUseCase;
+    private final GlobalExceptionHandler errorWriter;
 
-    public SecurityFilter(VerifyAccessTokenUseCase verifyAccessTokenUseCase) {
-        this.verifyAccessTokenUseCase = verifyAccessTokenUseCase;
+    public SecurityFilter(
+            AuthenticateAccessTokenUseCase authenticateAccessTokenUseCase,
+            GlobalExceptionHandler errorWriter
+    ) {
+        this.authenticateAccessTokenUseCase = authenticateAccessTokenUseCase;
+        this.errorWriter = errorWriter;
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
-        // Uma única verificação do JWT; token inválido segue sem autenticação (401 no entry point)
-        verifyAccessTokenUseCase.execute(getAccessToken(request))
-                .ifPresent(SecurityFilter::authenticate);
+        // Token inválido ou revogado segue sem autenticação: o entry point responde 401
+        try {
+            authenticateAccessTokenUseCase.execute(getAccessToken(request))
+                    .ifPresent(SecurityFilter::authenticate);
+        } catch (ServiceUnavailableException ex) {
+            // Fail-closed: sem conseguir consultar a blacklist, a requisição não passa
+            log.error("Access token blacklist unavailable on {}", request.getRequestURI(), ex);
+            errorWriter.writeError(
+                    response,
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "Service temporarily unavailable. Try again later",
+                    request.getRequestURI()
+            );
+            return;
+        }
 
         filterChain.doFilter(request, response);
     }
