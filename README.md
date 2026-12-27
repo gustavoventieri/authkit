@@ -92,7 +92,7 @@ This separation ensures that authentication rules (e.g. "an expired refresh toke
 
 - **Sign up** with password hashing (BCrypt) and an **OTP code** sent by email for account verification.
 - **Email verification** with the OTP code, activating the account and unlocking the mandatory MFA setup.
-- **Mandatory TOTP MFA** (Google Authenticator, Microsoft Authenticator, Authy...): two-step login, QR code to link the app, single-use recovery codes, replay protection and lockout after 5 wrong codes. See [docs/mfa-totp.md](docs/mfa-totp.md) (in Portuguese).
+- **Mandatory TOTP MFA** (Google Authenticator, Microsoft Authenticator, Authy...): two-step login, QR code to link the app, single-use recovery codes, replay protection and lockout after 5 wrong codes.
 - **MFA reset by an admin** for users who lost both their phone and recovery codes, with auditing, session revocation and an email notice.
 - **Two-step sign in** (password + TOTP code), issuing a short-lived **access token (JWT)** and a long-lived **refresh token**, delivered through `httpOnly`/`secure`/`SameSite=Strict` cookies.
 - **Password reset** with a code sent by email.
@@ -161,13 +161,12 @@ All routes use the `/api/v1` context path.
 
 - **JWT (RS256, asymmetric key)** for the access token — the public key is exposed at `GET /api/v1/.well-known/jwks.json` (JWKS) and `GET /api/v1/.well-known/public-key.pem` so other services can validate the token, with `issuer`, `subject` (user id) and `role` as claims, and a configurable expiration time.
 - **Opaque refresh token**, randomly generated and stored **only as a hash** (never in plain text) — the same pattern is applied to the email verification OTP code.
-- **Mandatory TOTP MFA** (RFC 6238): secret encrypted with **AES-256-GCM** (`MFA_ENCRYPTION_KEY`), single-use login challenge with a 5-minute expiration and attempt limit, code reuse blocking, and recovery codes stored only as hashes. Details in [docs/mfa-totp.md](docs/mfa-totp.md) (in Portuguese).
+- **Mandatory TOTP MFA** (RFC 6238): secret encrypted with **AES-256-GCM** (`MFA_ENCRYPTION_KEY`), single-use login challenge with a 5-minute expiration and attempt limit, code reuse blocking, and recovery codes stored only as hashes.
 - **BCrypt** password hashing with a *strength* configurable through an environment variable.
 - **`httpOnly` + `secure` + `SameSite=Strict` cookies** for access and refresh tokens, mitigating XSS and CSRF in token delivery.
 - **CSRF protection** in SPA mode (`csrf.spa()`): `XSRF-TOKEN` cookie + `X-XSRF-TOKEN` header, with exceptions only for the public authentication endpoints.
 - **Optimistic locking** (`@Version`) on users, MFA challenges, TOTP secrets and recovery codes: concurrent requests cannot reuse the same challenge/code or overwrite each other's changes (409).
 - **Refresh rejects inactive/unverified users** and revokes the session instead of renewing it for up to 30 days.
-- Known security to-dos are tracked in [`docs/to-do/`](docs/to-do/).
 - **Custom authentication filter** (`SecurityFilter extends OncePerRequestFilter`) that validates the JWT from the cookie and populates the `SecurityContext`.
 - **Custom declarative RBAC**: the `@RequiredRole(Roles.ADMIN)` annotation is interpreted by an `AuthorizationManager` registered as a method interceptor (`AuthorizationManagerBeforeMethodInterceptor`).
 - **Centralized authentication/authorization error handling**, without leaking internal details in responses.
