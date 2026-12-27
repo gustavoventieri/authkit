@@ -24,10 +24,11 @@ class JwtRs256Test {
 
     @Test
     void tokenSignedWithPrivateKeyIsValidatedByApiAndByConsumerUsingOnlyJwks() throws Exception {
-        String token = new JwtAccessTokenGenerator(props, keys).execute("user-1", Roles.values()[0]);
+        String token = new JwtAccessTokenGenerator(props, keys).execute("user-1", Roles.values()[0], "session-1");
 
         assertTrue(new JwtAccessTokenValidator(props, keys).execute(token));
         assertEquals("user-1", new JwtAccessTokenExtractUserId(props, keys).execute(token));
+        assertEquals("session-1", JWT.decode(token).getClaim("sid").asString());
 
         // Consumidor externo: só conhece o JWKS publicado.
         @SuppressWarnings("unchecked")
@@ -43,7 +44,7 @@ class JwtRs256Test {
     @Test
     void tokenFromAnotherKeyIsRejected() {
         JwtKeyProvider other = new JwtKeyProvider(props);
-        String forged = new JwtAccessTokenGenerator(props, other).execute("user-1", Roles.values()[0]);
+        String forged = new JwtAccessTokenGenerator(props, other).execute("user-1", Roles.values()[0], "session-1");
         assertFalse(new JwtAccessTokenValidator(props, keys).execute(forged));
     }
 

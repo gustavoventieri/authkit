@@ -32,16 +32,16 @@ public class IssueAuthTokensService implements IssueAuthTokensUseCase {
     public AuthResponse execute(UserDomain user, String ip, String device) {
         String refreshToken = generateRefreshTokenUseCase.execute();
 
-        refreshTokenPersistencePort.save(
-                RefreshTokenDomain.create(
-                        user.id(),
-                        hashRefreshTokenUseCase.execute(refreshToken),
-                        ip,
-                        device
-                )
+        // O publicId nasce no create(): é o id da sessão que vai na claim sid do access token
+        RefreshTokenDomain session = RefreshTokenDomain.create(
+                user.id(),
+                hashRefreshTokenUseCase.execute(refreshToken),
+                ip,
+                device
         );
+        refreshTokenPersistencePort.save(session);
 
-        String accessToken = generateAccessTokenUseCase.execute(user.id(), user.role());
+        String accessToken = generateAccessTokenUseCase.execute(user.id(), user.role(), session.publicId());
 
         return new AuthResponse(accessToken, refreshToken);
     }
