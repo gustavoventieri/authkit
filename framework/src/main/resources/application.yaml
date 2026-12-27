@@ -41,6 +41,9 @@ spring:
       port: ${REDIS_PORT}
       password: ${REDIS_PASS}
       timeout: 2s
+      # O Redis só guarda a blacklist via StringRedisTemplate: sem repositórios Spring Data Redis
+      repositories:
+        enabled: false
 
   jpa:
     database-platform: org.hibernate.dialect.PostgreSQLDialect
@@ -56,6 +59,11 @@ spring:
       hibernate:
         jdbc:
           time_zone: UTC
+
+logging:
+  level:
+    # Só avisa que JPA e Redis estão no classpath ("Multiple Spring Data modules found")
+    org.springframework.data.repository.config.RepositoryConfigurationDelegate: WARN
 
 management:
   health:
