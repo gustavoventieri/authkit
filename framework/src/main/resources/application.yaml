@@ -102,6 +102,9 @@ app:
     issuer: ${JWT_ISSUER}
     expiration: ${JWT_EXPIRATION_TIME}
   security:
+    cookies:
+      # Vazio = só o host da API; com front e API em subdomínios use o domínio pai (ex.: example.com)
+      domain: ${COOKIE_DOMAIN}
     tokens:
       # Formato Duration do Spring: 30d, 5m, 10m...
       session-expiration: ${SESSION_EXPIRATION_TIME}
