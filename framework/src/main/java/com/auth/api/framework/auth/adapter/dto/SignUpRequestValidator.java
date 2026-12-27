@@ -22,6 +22,7 @@ public record SignUpRequestValidator(
 
         @NotBlank(message = "Password is required")
         @Pattern(regexp = PasswordPolicy.REGEX, message = PasswordPolicy.MESSAGE)
+        @MaxUtf8Bytes(value = PasswordPolicy.MAX_BYTES, message = PasswordPolicy.MAX_BYTES_MESSAGE)
         String password
 
 ) {

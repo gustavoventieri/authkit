@@ -39,8 +39,23 @@ class PasswordPolicyTest {
     }
 
     @Test
-    void rejectsPasswordsLongerThan255Characters() {
-        String tooLong = "Aa1!" + "x".repeat(252);
-        assertEquals(1, validator.validate(new ResetPasswordRequestValidator("jane@example.com", "123456", tooLong)).size());
+    void acceptsUpTo72Bytes() {
+        assertTrue(validator.validate(new SignUpRequestValidator("Jane Doe", "jane@example.com", "Aa1!" + "x".repeat(68))).isEmpty());
+    }
+
+    @Test
+    void rejectsMoreThan72Characters() {
+        String tooLong = "Aa1!" + "x".repeat(69);
+        var violations = validator.validate(new ResetPasswordRequestValidator("jane@example.com", "123456", tooLong));
+        assertTrue(violations.stream().anyMatch(v -> v.getMessage().equals(PasswordPolicy.MESSAGE)));
+    }
+
+    @Test
+    void rejectsMoreThan72BytesEvenWithFewerCharacters() {
+        // 44 caracteres, mas 84 bytes: o BCrypt não aceitaria
+        String accented = "Aa1!" + "é".repeat(40);
+        var violations = validator.validate(new SignUpRequestValidator("Jane Doe", "jane@example.com", accented));
+        assertEquals(1, violations.size());
+        assertEquals(PasswordPolicy.MAX_BYTES_MESSAGE, violations.iterator().next().getMessage());
     }
 }
