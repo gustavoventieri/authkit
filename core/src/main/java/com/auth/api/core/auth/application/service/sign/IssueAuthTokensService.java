@@ -1,5 +1,6 @@
 package com.auth.api.core.auth.application.service.sign;
 
+import com.auth.api.core.auth.domain.TokenPolicy;
 import com.auth.api.core.auth.application.dto.response.AuthResponse;
 import com.auth.api.core.auth.application.port.in.accessToken.GenerateAccessTokenUseCase;
 import com.auth.api.core.auth.application.port.in.refreshToken.GenerateRefreshTokenUseCase;
@@ -15,13 +16,16 @@ public class IssueAuthTokensService implements IssueAuthTokensUseCase {
     private final GenerateRefreshTokenUseCase generateRefreshTokenUseCase;
     private final HashRefreshTokenUseCase hashRefreshTokenUseCase;
     private final RefreshTokenPersistencePort refreshTokenPersistencePort;
+    private final TokenPolicy tokenPolicy;
 
     public IssueAuthTokensService(
             GenerateAccessTokenUseCase generateAccessTokenUseCase,
             GenerateRefreshTokenUseCase generateRefreshTokenUseCase,
             HashRefreshTokenUseCase hashRefreshTokenUseCase,
-            RefreshTokenPersistencePort refreshTokenPersistencePort
+            RefreshTokenPersistencePort refreshTokenPersistencePort,
+            TokenPolicy tokenPolicy
     ) {
+        this.tokenPolicy = tokenPolicy;
         this.generateAccessTokenUseCase = generateAccessTokenUseCase;
         this.generateRefreshTokenUseCase = generateRefreshTokenUseCase;
         this.hashRefreshTokenUseCase = hashRefreshTokenUseCase;
@@ -37,7 +41,8 @@ public class IssueAuthTokensService implements IssueAuthTokensUseCase {
                 user.id(),
                 hashRefreshTokenUseCase.execute(refreshToken),
                 ip,
-                device
+                device,
+                tokenPolicy.sessionTtl()
         );
         refreshTokenPersistencePort.save(session);
 

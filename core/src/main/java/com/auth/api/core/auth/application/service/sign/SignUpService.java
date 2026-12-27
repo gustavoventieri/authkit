@@ -1,5 +1,6 @@
 package com.auth.api.core.auth.application.service.sign;
 
+import com.auth.api.core.auth.domain.TokenPolicy;
 import com.auth.api.core.auth.application.port.in.emailVerification.GenerateEmailVerificationTokenUseCase;
 import com.auth.api.core.auth.application.port.in.emailVerification.HashEmailVerificationTokenUseCase;
 import com.auth.api.core.auth.application.port.in.password.HashPasswordUseCase;
@@ -29,6 +30,7 @@ public class SignUpService implements SignUpUseCase {
     private final EmailPort emailPort;
     private final EmailTemplateUseCase emailTemplateUseCase;
     private final TransactionManager transactionManager;
+    private final TokenPolicy tokenPolicy;
 
     public SignUpService(
             UserAuthenticationPersistencePort userAuthenticationPort,
@@ -38,8 +40,10 @@ public class SignUpService implements SignUpUseCase {
             HashEmailVerificationTokenUseCase hashEmailVerificationTokenUseCase,
             EmailPort emailPort,
             EmailTemplateUseCase emailTemplateUseCase,
-            TransactionManager transactionManager
+            TransactionManager transactionManager,
+            TokenPolicy tokenPolicy
     ) {
+        this.tokenPolicy = tokenPolicy;
         this.userAuthenticationPort = userAuthenticationPort;
         this.emailVerificationTokenRepositoryPort = emailVerificationTokenRepositoryPort;
         this.hashPasswordUseCase = hashPasswordUseCase;
@@ -71,7 +75,7 @@ public class SignUpService implements SignUpUseCase {
         String otpHash = hashEmailVerificationTokenUseCase.execute(otpCode);
 
         EmailVerificationTokenDomain token =
-                EmailVerificationTokenDomain.create(userDomain.id(), otpHash);
+                EmailVerificationTokenDomain.create(userDomain.id(), otpHash, tokenPolicy.emailCodeTtl());
 
         transactionManager.run(() -> {
             userAuthenticationPort.save(userDomain);

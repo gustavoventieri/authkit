@@ -78,6 +78,12 @@ app:
     issuer: ${JWT_ISSUER}
     expiration: ${JWT_EXPIRATION_TIME}
   security:
+    tokens:
+      # Formato Duration do Spring: 30d, 5m, 10m...
+      session-expiration: ${SESSION_EXPIRATION_TIME}
+      mfa-challenge-expiration: ${MFA_CHALLENGE_EXPIRATION_TIME}
+      mfa-challenge-max-attempts: ${MFA_CHALLENGE_MAX_ATTEMPTS}
+      email-code-expiration: ${EMAIL_CODE_EXPIRATION_TIME}
     blacklist:
       # true = access tokens revogados ficam no Redis (TTL = tempo restante até expirar) e são rejeitados
       enabled: ${BLACK_LIST_ENABLED}
