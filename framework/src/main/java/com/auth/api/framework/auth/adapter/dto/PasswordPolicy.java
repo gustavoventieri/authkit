@@ -12,7 +12,7 @@ public final class PasswordPolicy {
     public static final int MAX_BYTES = 72;
 
     public static final String MAX_BYTES_MESSAGE =
-            "Password must have at most 72 bytes (letters with accents and emoji take more than one)";
+            "Password must have at most 72 bytes (letters with accents take more than one)";
 
     private PasswordPolicy() {
     }

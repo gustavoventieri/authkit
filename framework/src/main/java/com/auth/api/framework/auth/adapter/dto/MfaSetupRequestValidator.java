@@ -1,5 +1,6 @@
 package com.auth.api.framework.auth.adapter.dto;
 
+import com.auth.api.framework.shared.validation.NoEmoji;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -12,11 +13,13 @@ public record MfaSetupRequestValidator(
 
         @NotBlank(message = "MFA token is required")
         @Size(max = 128, message = "MFA token is invalid")
+        @NoEmoji
         String mfaToken,
 
         // vazio é aceito (clientes como o Scalar enviam "" em vez de omitir o campo);
         // a obrigatoriedade real é decidida no SetupTotpService.
         @Pattern(regexp = "^$|\\d{6}", message = "Email code must contain 6 digits")
+        @NoEmoji
         String emailCode
 
 ) {

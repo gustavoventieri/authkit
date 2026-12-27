@@ -1,5 +1,6 @@
 package com.auth.api.framework.access.adapter.dto;
 
+import com.auth.api.framework.shared.validation.NoEmoji;
 import com.auth.api.core.access.application.dto.command.LinkCommand;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -15,21 +16,24 @@ public record LinkRequestValidator(
 
         @NotBlank(message = "Name is required")
         @Size(max = 100, message = "Name must have at most 100 characters")
+        @NoEmoji
         String name,
 
         @NotBlank(message = "URL is required")
         @Size(max = 2048, message = "URL must have at most 2048 characters")
+        @NoEmoji
         String url,
 
         @Size(max = 500, message = "Description must have at most 500 characters")
+        @NoEmoji
         String description,
 
         @NotNull(message = "Active is required")
         Boolean active,
 
-        Set<String> roles,
+        Set<@NoEmoji String> roles,
 
-        Set<String> permissions
+        Set<@NoEmoji String> permissions
 
 ) {
 
