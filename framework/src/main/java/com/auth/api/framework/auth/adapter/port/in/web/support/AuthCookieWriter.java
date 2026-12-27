@@ -1,6 +1,8 @@
 package com.auth.api.framework.auth.adapter.port.in.web.support;
 
 import com.auth.api.core.auth.application.dto.response.AuthResponse;
+import com.auth.api.core.auth.domain.RefreshTokenDomain;
+import com.auth.api.framework.auth.utils.jwt.JwtProperties;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Component;
@@ -13,9 +15,21 @@ public class AuthCookieWriter {
     public static final String ACCESS_TOKEN_NAME = "access_token";
     public static final String REFRESH_TOKEN_NAME = "refresh_token";
 
+    private final JwtProperties jwtProperties;
+
+    public AuthCookieWriter(JwtProperties jwtProperties) {
+        this.jwtProperties = jwtProperties;
+    }
+
+    // Os cookies vivem exatamente o mesmo tempo que os tokens que carregam
     public void addAuthCookies(HttpServletResponse response, AuthResponse authResponse) {
-        response.addHeader("Set-Cookie", cookie(ACCESS_TOKEN_NAME, authResponse.accessToken(), Duration.ofMinutes(15)));
-        response.addHeader("Set-Cookie", cookie(REFRESH_TOKEN_NAME, authResponse.refreshToken(), Duration.ofDays(30)));
+        response.addHeader("Set-Cookie", cookie(ACCESS_TOKEN_NAME, authResponse.accessToken(), jwtProperties.expiration()));
+        response.addHeader("Set-Cookie", cookie(REFRESH_TOKEN_NAME, authResponse.refreshToken(), RefreshTokenDomain.TTL));
+    }
+
+    public void clearAuthCookies(HttpServletResponse response) {
+        response.addHeader("Set-Cookie", cookie(ACCESS_TOKEN_NAME, "", Duration.ZERO));
+        response.addHeader("Set-Cookie", cookie(REFRESH_TOKEN_NAME, "", Duration.ZERO));
     }
 
     private static String cookie(String name, String value, Duration maxAge) {

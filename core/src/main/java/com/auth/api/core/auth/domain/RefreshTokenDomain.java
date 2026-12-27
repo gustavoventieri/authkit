@@ -19,7 +19,7 @@ public record RefreshTokenDomain(
         LocalDateTime revokedAt
 ) implements ExpirableToken {
 
-    private static final Duration TTL = Duration.ofDays(30);
+    public static final Duration TTL = Duration.ofDays(30);
 
     public static RefreshTokenDomain create(
             String userId,

@@ -4,6 +4,7 @@ import com.auth.api.core.auth.application.dto.response.AuthResponse;
 import com.auth.api.core.auth.application.port.in.refreshToken.RenewRefreshTokenUseCase;
 import com.auth.api.core.auth.application.port.in.refreshToken.RevokeRefreshTokenUseCase;
 import com.auth.api.core.auth.application.port.in.sign.SignOutUseCase;
+import com.auth.api.framework.auth.adapter.port.in.web.support.AuthCookieWriter;
 import com.auth.api.framework.shared.dto.response.ControllerResponseDTO;
 import com.auth.api.framework.shared.handler.dto.ErrorResponse;
 import com.auth.api.core.shared.exception.BusinessException;
@@ -17,33 +18,30 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-
-import java.time.Duration;
 
 @RestController
 @RequestMapping("/sessions")
 @Tag(name = "Session Controller")
 public class SessionController {
 
-    private static final String ACCESS_TOKEN_NAME = "access_token";
-    private static final String REFRESH_TOKEN_NAME = "refresh_token";
-
     private final RenewRefreshTokenUseCase renewRefreshTokenUseCase;
     private final RevokeRefreshTokenUseCase revokeRefreshTokenUseCase;
     private final SignOutUseCase signOutUseCase;
+    private final AuthCookieWriter authCookieWriter;
 
     public SessionController(
             RenewRefreshTokenUseCase renewRefreshTokenUseCase,
             RevokeRefreshTokenUseCase revokeRefreshTokenUseCase,
-            SignOutUseCase signOutUseCase
+            SignOutUseCase signOutUseCase,
+            AuthCookieWriter authCookieWriter
     ) {
         this.renewRefreshTokenUseCase = renewRefreshTokenUseCase;
         this.revokeRefreshTokenUseCase = revokeRefreshTokenUseCase;
         this.signOutUseCase = signOutUseCase;
+        this.authCookieWriter = authCookieWriter;
     }
 
     @PostMapping("/refresh")
@@ -79,7 +77,7 @@ public class SessionController {
             AuthResponse authResponse =
                     renewRefreshTokenUseCase.execute(refreshToken);
 
-            addAuthCookies(response, authResponse);
+            authCookieWriter.addAuthCookies(response, authResponse);
 
             return ResponseEntity
                     .status(HttpStatus.OK)
@@ -90,7 +88,7 @@ public class SessionController {
 
         } catch (BusinessException ex) {
 
-            clearAuthCookies(response);
+            authCookieWriter.clearAuthCookies(response);
 
             throw ex;
         }
@@ -130,7 +128,7 @@ public class SessionController {
 
         } finally {
 
-            clearAuthCookies(response);
+            authCookieWriter.clearAuthCookies(response);
         }
 
         return ResponseEntity
@@ -196,86 +194,13 @@ public class SessionController {
 
         for (Cookie cookie : cookies) {
 
-            if (REFRESH_TOKEN_NAME.equals(cookie.getName())) {
+            if (AuthCookieWriter.REFRESH_TOKEN_NAME.equals(cookie.getName())) {
                 return cookie.getValue();
             }
         }
 
         throw new BusinessException(
                 "Refresh token not found"
-        );
-    }
-
-    private void addAuthCookies(
-            HttpServletResponse response,
-            AuthResponse authResponse
-    ) {
-
-        ResponseCookie accessTokenCookie = ResponseCookie
-                .from(
-                        ACCESS_TOKEN_NAME,
-                        authResponse.accessToken()
-                )
-                .httpOnly(true)
-                .secure(true)
-                .sameSite("Strict")
-                .path("/")
-                .maxAge(Duration.ofMinutes(15))
-                .build();
-
-        ResponseCookie refreshTokenCookie = ResponseCookie
-                .from(
-                        REFRESH_TOKEN_NAME,
-                        authResponse.refreshToken()
-                )
-                .httpOnly(true)
-                .secure(true)
-                .sameSite("Strict")
-                .path("/")
-                .maxAge(Duration.ofDays(30))
-                .build();
-
-        response.addHeader(
-                "Set-Cookie",
-                accessTokenCookie.toString()
-        );
-
-        response.addHeader(
-                "Set-Cookie",
-                refreshTokenCookie.toString()
-        );
-    }
-
-    private void clearAuthCookies(
-            HttpServletResponse response
-    ) {
-
-        ResponseCookie accessTokenCookie = ResponseCookie
-                .from(ACCESS_TOKEN_NAME, "")
-                .httpOnly(true)
-                .secure(true)
-                .sameSite("Strict")
-                .path("/")
-                .maxAge(Duration.ZERO)
-                .build();
-
-        ResponseCookie refreshTokenCookie = ResponseCookie
-                .from(REFRESH_TOKEN_NAME, "")
-                .httpOnly(true)
-                .secure(true)
-                .sameSite("Strict")
-                .path("/")
-                .maxAge(Duration.ZERO)
-                .build();
-
-        response.addHeader(
-                "Set-Cookie",
-                accessTokenCookie.toString()
-        );
-
-        response.addHeader(
-                "Set-Cookie",
-                refreshTokenCookie.toString()
         );
     }
 }
