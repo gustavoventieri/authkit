@@ -31,7 +31,7 @@ public class JwksController {
     }
 
     @GetMapping(value = "/.well-known/jwks.json", produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "JWKS com a chave pública (RFC 7517) para validar o access token")
+    @Operation(summary = "JWKS with the public key (RFC 7517) to validate the access token")
     public ResponseEntity<Map<String, Object>> jwks() {
         Map<String, Object> jwk = Map.of(
                 "kty", "RSA",
@@ -45,7 +45,7 @@ public class JwksController {
     }
 
     @GetMapping(value = "/.well-known/public-key.pem", produces = MediaType.TEXT_PLAIN_VALUE)
-    @Operation(summary = "Chave pública em PEM (X.509) para validar o access token")
+    @Operation(summary = "Public key in PEM (X.509) to validate the access token")
     public ResponseEntity<String> publicKeyPem() {
         return ResponseEntity.ok().cacheControl(CACHE).body(keys.publicKeyPem());
     }
