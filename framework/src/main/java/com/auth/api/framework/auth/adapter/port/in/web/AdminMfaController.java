@@ -1,7 +1,7 @@
 package com.auth.api.framework.auth.adapter.port.in.web;
 
 import com.auth.api.core.auth.application.port.in.mfa.AdminResetMfaUseCase;
-import com.auth.api.core.shared.enumerated.Roles;
+import com.auth.api.core.access.domain.RoleDomain;
 import com.auth.api.framework.auth.adapter.dto.AdminMfaResetRequestValidator;
 import com.auth.api.framework.auth.adapter.dto.response.AdminMfaResetResponseDTO;
 import com.auth.api.framework.shared.config.security.annotations.RequiredRole;
@@ -38,7 +38,7 @@ public class AdminMfaController {
     @PostMapping("/{userId}/mfa/reset")
     @SecurityRequirement(name = OpenApiConfiguration.ACCESS_TOKEN_COOKIE)
     @SecurityRequirement(name = OpenApiConfiguration.CSRF_HEADER)
-    @RequiredRole({Roles.ADMIN})
+    @RequiredRole(RoleDomain.ADMIN)
     @Operation(
             summary = "Reset a user's MFA (admin)",
             description = "For users who lost both the authenticator and the recovery codes. Only run it after "

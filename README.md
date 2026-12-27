@@ -25,6 +25,7 @@ The project started as the authentication module of a larger financial platform 
 - [Features](#features)
 - [Folder structure](#folder-structure)
 - [Endpoints](#endpoints)
+- [Hub and access control](#hub-and-access-control)
 - [Security](#security)
 - [Access token revocation (blacklist)](#access-token-revocation-blacklist)
 - [Configuration](#configuration)
@@ -38,7 +39,7 @@ The project started as the authentication module of a larger financial platform 
 
 ## About the project
 
-**AuthKit** implements a complete authentication flow with **short-lived JWT access tokens + refresh token sessions**, sign-up with **email verification via OTP code**, mandatory **TOTP MFA**, session control (list and revoke sessions, with immediate access token revocation through a **Redis blacklist**) and **role-based access control (RBAC)** through a custom annotation.
+**AuthKit** implements a complete authentication flow with **short-lived JWT access tokens + refresh token sessions**, sign-up with **email verification via OTP code**, mandatory **TOTP MFA**, session control (list and revoke sessions, with immediate access token revocation through a **Redis blacklist**) and a **hub** that shows each user the links they can access, combining **dynamic roles (RBAC)**, **permissions** and **attribute rules (ABAC)**.
 
 The goal is not just to "make login work", but to show how to organize a real-world API:
 
@@ -107,6 +108,9 @@ This separation ensures that authentication rules (e.g. "an expired refresh toke
 - **Logout** revoking the current session and its access tokens.
 - **Session listing and revocation** (`GET /sessions`, `DELETE /sessions/revoke/{sessionId}`), allowing users to see their devices and end individual sessions (e.g. "sign out of another device").
 - **Access token blacklist** in Redis: a revoked session stops working immediately, not only when its access token expires. Can be turned off with `BLACK_LIST_ENABLED=false`.
+- **Hub** (`GET /hub`): after signing in, each user gets the links they can access, based on their role and permissions.
+- **Dynamic roles and permissions** stored in the database and managed by admins: create, rename and delete roles, permissions and links, assign a role to a user and grant/revoke permissions.
+- **Permissions in the JWT** (`permissions` claim), so other services can authorize with the token alone.
 - **Role-based access control (RBAC)** with a custom `@RequiredRole(...)` annotation, resolved by a custom `AuthorizationManager` registered via `@EnableMethodSecurity`, without relying solely on `@PreAuthorize` with SpEL.
 - **Email notifications** for new logins (with IP and device) and account creation, using Thymeleaf templates.
 - **Global exception handling** (`@RestControllerAdvice`) with a standardized error payload, including Spring Security's authentication/authorization entry points (`AuthenticationEntryPoint` / `AccessDeniedHandler`).
@@ -123,10 +127,13 @@ authkit/
 │       │       ├── port/in/           # Use cases (SignIn, SignUp, RefreshToken...)
 │       │       ├── port/out/          # Persistence/infrastructure contracts
 │       │       └── service/           # Business rule implementations
+│       ├── access/
+│       │   ├── domain/                # Role, Permission, Link, LinkAccessPolicy (RBAC + ABAC)
+│       │   └── application/           # Hub, role/permission/link management use cases
 │       ├── user/
 │       │   ├── domain/                # User
 │       │   └── application/           # User persistence ports
-│       └── shared/                    # Exceptions, enums (Roles), email, transaction
+│       └── shared/                    # Exceptions, enums (MfaStatus), email, transaction
 │
 └── framework/                         # Infrastructure layer (Spring Boot)
     └── src/main/java/com/auth/api/framework/
@@ -135,6 +142,7 @@ authkit/
         │   ├── adapter/port/out/      # JPA adapters + Redis/no-op access token blacklist
         │   ├── config/                # Use case beans
         │   └── utils/                 # JWT, hashing, BCrypt, token generation
+        ├── access/                    # HubController, admin controllers, JPA adapters
         ├── user/                      # User persistence adapters
         └── shared/
             ├── config/security/       # SecurityConfig, SecurityFilter, custom RBAC
@@ -165,7 +173,24 @@ All routes use the `/api/v1` context path.
 | `POST`   | `/auth/mfa/totp/setup/confirm`    | Confirms the first code, enables MFA and creates the session | `mfaToken`      |
 | `POST`   | `/auth/mfa/totp/verify`           | Validates the TOTP code and creates the session           | `mfaToken`         |
 | `POST`   | `/auth/mfa/recovery`              | Signs in with a recovery code                             | `mfaToken`         |
+| `GET`    | `/hub`                            | Links the authenticated user can access                   | JWT                |
 | `POST`   | `/admin/users/{userId}/mfa/reset` | Resets MFA for users who lost their phone and codes       | JWT + ADMIN + CSRF |
+| `GET`    | `/admin/roles`                    | Lists roles                                               | JWT + ADMIN        |
+| `POST`   | `/admin/roles`                    | Creates a role                                            | JWT + ADMIN + CSRF |
+| `PUT`    | `/admin/roles/{roleId}`           | Renames a role (not `ADMIN` / `USER`)                     | JWT + ADMIN + CSRF |
+| `DELETE` | `/admin/roles/{roleId}`           | Deletes a role (not `ADMIN` / `USER`, nor one in use)     | JWT + ADMIN + CSRF |
+| `PUT`    | `/admin/users/{userId}/role`      | Changes a user's role (not your own)                      | JWT + ADMIN + CSRF |
+| `GET`    | `/admin/permissions`              | Lists permissions                                         | JWT + ADMIN        |
+| `POST`   | `/admin/permissions`              | Creates a permission                                      | JWT + ADMIN + CSRF |
+| `PUT`    | `/admin/permissions/{permissionId}` | Renames a permission                                    | JWT + ADMIN + CSRF |
+| `DELETE` | `/admin/permissions/{permissionId}` | Deletes a permission (and removes it from users and links) | JWT + ADMIN + CSRF |
+| `GET`    | `/admin/users/{userId}/permissions` | Lists a user's permissions                              | JWT + ADMIN        |
+| `POST`   | `/admin/users/{userId}/permissions` | Grants a permission to a user                           | JWT + ADMIN + CSRF |
+| `DELETE` | `/admin/users/{userId}/permissions/{permission}` | Revokes a permission from a user           | JWT + ADMIN + CSRF |
+| `GET`    | `/admin/links`                    | Lists every link, with its roles and permissions          | JWT + ADMIN        |
+| `POST`   | `/admin/links`                    | Creates a link                                            | JWT + ADMIN + CSRF |
+| `PUT`    | `/admin/links/{linkId}`           | Updates a link                                            | JWT + ADMIN + CSRF |
+| `DELETE` | `/admin/links/{linkId}`           | Deletes a link                                            | JWT + ADMIN + CSRF |
 | `POST`   | `/sessions/refresh`               | Issues a new access token from the refresh token          | Public*            |
 | `POST`   | `/sessions/logout`                | Revokes the current session and clears the cookies        | Public*            |
 | `GET`    | `/sessions`                       | Lists the active sessions (devices), flagging the current one | JWT            |
@@ -173,9 +198,42 @@ All routes use the `/api/v1` context path.
 
 `*` These do not require the access token, but depend on a valid refresh token sent via cookie.
 
+## Hub and access control
+
+Roles, permissions and links live in the database and are managed by admins through `/admin/...`.
+
+- **Role** — every user has exactly one (`ADMIN`, `USER` or any role an admin creates). `ADMIN` and `USER` are system roles: they cannot be renamed or deleted, `ADMIN` can access everything and `USER` is given on sign-up. Names are stored in upper case.
+- **Permission** — a user can have many (e.g. `arts`, `financial`). Names are stored in lower case.
+- **Link** — a name, an `http`/`https` URL, a description, an `active` flag and two optional lists: the **roles** and the **permissions** that can see it.
+
+`GET /hub` returns the active links the user can access. The rule lives in `LinkAccessPolicy`:
+
+```
+visible = link is active                                   (requirements: ABAC, every one must pass)
+      AND ( user is ADMIN                                  (grants: any one is enough)
+         OR user's role ∈ link roles
+         OR user has any of the link permissions )
+```
+
+Example with `financial.com` (permission `financial`), `arts.com` (permission `arts`) and `portal.com` (role `USER`):
+
+| User                              | Hub                                      |
+|-----------------------------------|------------------------------------------|
+| `ADMIN`                           | `financial.com`, `arts.com`, `portal.com` |
+| `USER` + `arts`                   | `arts.com`, `portal.com`                 |
+| `USER` + `financial`              | `financial.com`, `portal.com`            |
+| `USER` + `arts`, `financial`      | all three                                |
+| `USER` without permissions        | `portal.com`                             |
+
+A link without roles and permissions is shown only to admins. New attributes (network, time window, department...) are added as requirements in `LinkAccessPolicy`.
+
+**Where changes take effect:** the hub reads the role and permissions from the database, so it reflects an admin's change immediately. The access token carries `role` and `permissions` for other services, and is updated on its next refresh (within `JWT_EXPIRATION_TIME`).
+
+**Other services** (e.g. `financial.com`) should validate the access token with the JWKS and check the claims themselves: the hub only shows links, it does not protect the target sites. A token with `role: ADMIN` must be treated as having every permission.
+
 ## Security
 
-- **JWT (RS256, asymmetric key)** for the access token — the public key is exposed at `GET /api/v1/.well-known/jwks.json` (JWKS) and `GET /api/v1/.well-known/public-key.pem` so other services can validate the token, with `iss`, `sub` (user id), `role`, `sid` (session id) and `iat` as claims, and a configurable expiration time. Tokens missing any of these claims are rejected.
+- **JWT (RS256, asymmetric key)** for the access token — the public key is exposed at `GET /api/v1/.well-known/jwks.json` (JWKS) and `GET /api/v1/.well-known/public-key.pem` so other services can validate the token, with `iss`, `sub` (user id), `role`, `permissions`, `sid` (session id) and `iat` as claims, and a configurable expiration time. Tokens missing any of these claims are rejected.
 - **Opaque refresh token**, randomly generated and stored **only as a hash** (never in plain text) — the same pattern is applied to the email verification OTP code.
 - **Mandatory TOTP MFA** (RFC 6238): secret encrypted with **AES-256-GCM** (`MFA_ENCRYPTION_KEY`), single-use login challenge with a configurable expiration and attempt limit, code reuse blocking, and recovery codes stored only as hashes.
 - **BCrypt** password hashing with a *strength* configurable through an environment variable.
@@ -185,7 +243,8 @@ All routes use the `/api/v1` context path.
 - **Refresh rejects inactive/unverified users** and revokes the session instead of renewing it until it expires (`SESSION_EXPIRATION_TIME`).
 - **Custom authentication filter** (`SecurityFilter extends OncePerRequestFilter`) that verifies the JWT from the cookie once, checks the blacklist and populates the `SecurityContext`.
 - **Fail-closed revocation**: if the blacklist cannot be reached, requests are refused with `503` instead of letting a possibly revoked token through.
-- **Custom declarative RBAC**: the `@RequiredRole(Roles.ADMIN)` annotation is interpreted by an `AuthorizationManager` registered as a method interceptor (`AuthorizationManagerBeforeMethodInterceptor`).
+- **Safe hub links**: only absolute `http`/`https` URLs are accepted, so a link can never be a `javascript:` or `data:` payload executed by whoever clicks it.
+- **Custom declarative RBAC**: the `@RequiredRole(RoleDomain.ADMIN)` annotation is interpreted by an `AuthorizationManager` registered as a method interceptor (`AuthorizationManagerBeforeMethodInterceptor`).
 - **Centralized authentication/authorization error handling**, without leaking internal details in responses.
 
 ## Access token revocation (blacklist)

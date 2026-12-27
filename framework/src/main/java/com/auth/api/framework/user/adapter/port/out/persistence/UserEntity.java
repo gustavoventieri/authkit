@@ -1,7 +1,7 @@
     package com.auth.api.framework.user.adapter.port.out.persistence;
 
     import com.auth.api.core.shared.enumerated.MfaStatus;
-    import com.auth.api.core.shared.enumerated.Roles;
+    import com.auth.api.framework.access.adapter.port.out.persistence.entity.RoleEntity;
     import jakarta.persistence.*;
     import lombok.*;
     import org.hibernate.annotations.ColumnDefault;
@@ -29,9 +29,10 @@
         @Column(nullable = false)
         private String password;
 
-        @Enumerated(EnumType.STRING)
-        @Column(nullable = false)
-        private Roles role;
+        // EAGER: a role vai no JWT em todo login/refresh
+        @ManyToOne(fetch = FetchType.EAGER, optional = false)
+        @JoinColumn(name = "role_id", nullable = false)
+        private RoleEntity role;
 
         @Column(name = "is_verified", nullable = false)
         private boolean verified;

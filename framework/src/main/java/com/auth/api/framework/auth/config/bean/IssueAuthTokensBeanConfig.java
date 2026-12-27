@@ -1,5 +1,6 @@
 package com.auth.api.framework.auth.config.bean;
 
+import com.auth.api.core.access.application.port.out.PermissionPersistencePort;
 import com.auth.api.core.auth.domain.TokenPolicy;
 import com.auth.api.core.auth.application.port.in.accessToken.GenerateAccessTokenUseCase;
 import com.auth.api.core.auth.application.port.in.refreshToken.GenerateRefreshTokenUseCase;
@@ -19,14 +20,16 @@ public class IssueAuthTokensBeanConfig {
             GenerateRefreshTokenUseCase generateRefreshTokenUseCase,
             HashRefreshTokenUseCase hashRefreshTokenUseCase,
             RefreshTokenPersistencePort refreshTokenPersistencePort,
-            TokenPolicy tokenPolicy
+            TokenPolicy tokenPolicy,
+            PermissionPersistencePort permissionPersistencePort
     ) {
         return new IssueAuthTokensService(
                 generateAccessTokenUseCase,
                 generateRefreshTokenUseCase,
                 hashRefreshTokenUseCase,
                 refreshTokenPersistencePort,
-                tokenPolicy
+                tokenPolicy,
+                permissionPersistencePort
         );
     }
 }

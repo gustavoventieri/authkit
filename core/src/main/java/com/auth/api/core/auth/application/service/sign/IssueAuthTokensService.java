@@ -1,5 +1,7 @@
 package com.auth.api.core.auth.application.service.sign;
 
+import com.auth.api.core.access.domain.PermissionDomain;
+import com.auth.api.core.access.application.port.out.PermissionPersistencePort;
 import com.auth.api.core.auth.domain.TokenPolicy;
 import com.auth.api.core.auth.application.dto.response.AuthResponse;
 import com.auth.api.core.auth.application.port.in.accessToken.GenerateAccessTokenUseCase;
@@ -10,6 +12,8 @@ import com.auth.api.core.auth.application.port.out.RefreshTokenPersistencePort;
 import com.auth.api.core.auth.domain.RefreshTokenDomain;
 import com.auth.api.core.user.domain.UserDomain;
 
+import java.util.List;
+
 public class IssueAuthTokensService implements IssueAuthTokensUseCase {
 
     private final GenerateAccessTokenUseCase generateAccessTokenUseCase;
@@ -17,19 +21,22 @@ public class IssueAuthTokensService implements IssueAuthTokensUseCase {
     private final HashRefreshTokenUseCase hashRefreshTokenUseCase;
     private final RefreshTokenPersistencePort refreshTokenPersistencePort;
     private final TokenPolicy tokenPolicy;
+    private final PermissionPersistencePort permissionPersistencePort;
 
     public IssueAuthTokensService(
             GenerateAccessTokenUseCase generateAccessTokenUseCase,
             GenerateRefreshTokenUseCase generateRefreshTokenUseCase,
             HashRefreshTokenUseCase hashRefreshTokenUseCase,
             RefreshTokenPersistencePort refreshTokenPersistencePort,
-            TokenPolicy tokenPolicy
+            TokenPolicy tokenPolicy,
+            PermissionPersistencePort permissionPersistencePort
     ) {
         this.tokenPolicy = tokenPolicy;
         this.generateAccessTokenUseCase = generateAccessTokenUseCase;
         this.generateRefreshTokenUseCase = generateRefreshTokenUseCase;
         this.hashRefreshTokenUseCase = hashRefreshTokenUseCase;
         this.refreshTokenPersistencePort = refreshTokenPersistencePort;
+        this.permissionPersistencePort = permissionPersistencePort;
     }
 
     @Override
@@ -46,8 +53,15 @@ public class IssueAuthTokensService implements IssueAuthTokensUseCase {
         );
         refreshTokenPersistencePort.save(session);
 
-        String accessToken = generateAccessTokenUseCase.execute(user.id(), user.role(), session.publicId());
+        String accessToken = generateAccessTokenUseCase.execute(user.id(), user.role().name(),
+                permissionNames(user.id()), session.publicId());
 
         return new AuthResponse(accessToken, refreshToken);
+    }
+
+    private List<String> permissionNames(String userId) {
+        return permissionPersistencePort.findByUserId(userId).stream()
+                .map(PermissionDomain::name)
+                .toList();
     }
 }

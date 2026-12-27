@@ -1,6 +1,5 @@
 package com.auth.api.framework.shared.config.security.annotations;
 
-import com.auth.api.core.shared.enumerated.Roles;
 
 import java.lang.annotation.*;
 
@@ -8,5 +7,6 @@ import java.lang.annotation.*;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface RequiredRole {
 
-    Roles[] value();
+    /** Nomes das roles aceitas, ex.: {@code @RequiredRole(RoleDomain.ADMIN)}. */
+    String[] value();
 }

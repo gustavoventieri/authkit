@@ -1,5 +1,7 @@
 package com.auth.api.core.auth.application.service.sign;
 
+import com.auth.api.core.access.domain.RoleDomain;
+import com.auth.api.core.access.application.port.out.RolePersistencePort;
 import com.auth.api.core.auth.domain.TokenPolicy;
 import com.auth.api.core.auth.application.port.in.emailVerification.GenerateEmailVerificationTokenUseCase;
 import com.auth.api.core.auth.application.port.in.emailVerification.HashEmailVerificationTokenUseCase;
@@ -31,6 +33,7 @@ public class SignUpService implements SignUpUseCase {
     private final EmailTemplateUseCase emailTemplateUseCase;
     private final TransactionManager transactionManager;
     private final TokenPolicy tokenPolicy;
+    private final RolePersistencePort rolePersistencePort;
 
     public SignUpService(
             UserAuthenticationPersistencePort userAuthenticationPort,
@@ -41,7 +44,8 @@ public class SignUpService implements SignUpUseCase {
             EmailPort emailPort,
             EmailTemplateUseCase emailTemplateUseCase,
             TransactionManager transactionManager,
-            TokenPolicy tokenPolicy
+            TokenPolicy tokenPolicy,
+            RolePersistencePort rolePersistencePort
     ) {
         this.tokenPolicy = tokenPolicy;
         this.userAuthenticationPort = userAuthenticationPort;
@@ -52,6 +56,7 @@ public class SignUpService implements SignUpUseCase {
         this.emailPort = emailPort;
         this.emailTemplateUseCase = emailTemplateUseCase;
         this.transactionManager = transactionManager;
+        this.rolePersistencePort = rolePersistencePort;
     }
 
     @Override
@@ -69,7 +74,7 @@ public class SignUpService implements SignUpUseCase {
 
         UserDomain userDomain = isPendingRegistration
                 ? existingUser.updateRegistration(name, hashedPassword)
-                : UserDomain.create(name, email, hashedPassword);
+                : UserDomain.create(name, email, hashedPassword, defaultRole());
 
         String otpCode = generateEmailVerificationTokenUseCase.execute();
         String otpHash = hashEmailVerificationTokenUseCase.execute(otpCode);
@@ -96,5 +101,11 @@ public class SignUpService implements SignUpUseCase {
         );
 
         return SUCCESS_MESSAGE;
+    }
+
+    /** Todo cadastro novo recebe a role USER, criada pela migration. */
+    private RoleDomain defaultRole() {
+        return rolePersistencePort.findByName(RoleDomain.USER)
+                .orElseThrow(() -> new IllegalStateException("Default role " + RoleDomain.USER + " is missing"));
     }
 }

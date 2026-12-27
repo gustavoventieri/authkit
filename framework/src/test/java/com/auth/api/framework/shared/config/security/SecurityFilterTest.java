@@ -2,7 +2,6 @@ package com.auth.api.framework.shared.config.security;
 
 import com.auth.api.core.auth.application.port.in.accessToken.AuthenticateAccessTokenUseCase;
 import com.auth.api.core.auth.domain.AccessTokenClaims;
-import com.auth.api.core.shared.enumerated.Roles;
 import com.auth.api.core.shared.exception.ServiceUnavailableException;
 import com.auth.api.framework.auth.adapter.port.in.web.support.AuthCookieWriter;
 import com.auth.api.framework.shared.handler.GlobalExceptionHandler;
@@ -45,7 +44,7 @@ class SecurityFilterTest {
     @Test
     void validTokenAuthenticatesTheRequest() throws Exception {
         when(authenticate.execute("token")).thenReturn(Optional.of(
-                new AccessTokenClaims("user-1", Roles.ADMIN, "session-1", Instant.now())
+                new AccessTokenClaims("user-1", "ADMIN", java.util.List.of("arts"), "session-1", Instant.now())
         ));
         MockFilterChain chain = new MockFilterChain();
 
@@ -55,6 +54,7 @@ class SecurityFilterTest {
         assertNotNull(auth);
         assertEquals("user-1", auth.getName());
         assertTrue(auth.getAuthorities().stream().anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority())));
+        assertTrue(auth.getAuthorities().stream().anyMatch(a -> "PERMISSION_arts".equals(a.getAuthority())));
         assertEquals("session-1", auth.getDetails(), "the current session id goes in the details");
         assertNotNull(chain.getRequest(), "the chain must continue");
     }

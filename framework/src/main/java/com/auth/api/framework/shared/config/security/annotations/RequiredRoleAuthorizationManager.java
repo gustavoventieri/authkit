@@ -37,7 +37,7 @@ public class RequiredRoleAuthorizationManager
                                 .stream()
                                 .anyMatch(authority ->
                                         authority.getAuthority()
-                                                .equals("ROLE_" + required.name())
+                                                .equals("ROLE_" + required)
                                 )
                 );
 

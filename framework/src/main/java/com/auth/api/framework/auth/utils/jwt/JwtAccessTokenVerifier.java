@@ -2,7 +2,6 @@ package com.auth.api.framework.auth.utils.jwt;
 
 import com.auth.api.core.auth.application.port.in.accessToken.VerifyAccessTokenUseCase;
 import com.auth.api.core.auth.domain.AccessTokenClaims;
-import com.auth.api.core.shared.enumerated.Roles;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.JWTVerifier;
 import com.auth0.jwt.algorithms.Algorithm;
@@ -11,6 +10,7 @@ import com.auth0.jwt.interfaces.DecodedJWT;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 @Component
@@ -25,6 +25,7 @@ public class JwtAccessTokenVerifier implements VerifyAccessTokenUseCase {
                 // Sem essas claims o token não pode ser checado na blacklist: é rejeitado
                 .withClaimPresence("sub")
                 .withClaimPresence("role")
+                .withClaimPresence("permissions")
                 .withClaimPresence("sid")
                 .withClaimPresence("iat")
                 .build();
@@ -43,26 +44,16 @@ public class JwtAccessTokenVerifier implements VerifyAccessTokenUseCase {
             return Optional.empty();
         }
 
-        Roles role = parseRole(jwt.getClaim("role").asString());
+        String role = jwt.getClaim("role").asString();
+        List<String> permissions = jwt.getClaim("permissions").asList(String.class);
         String sessionId = jwt.getClaim("sid").asString();
         Instant issuedAt = jwt.getIssuedAtAsInstant();
 
-        if (role == null || isBlank(jwt.getSubject()) || isBlank(sessionId) || issuedAt == null) {
+        if (isBlank(role) || permissions == null || isBlank(jwt.getSubject()) || isBlank(sessionId) || issuedAt == null) {
             return Optional.empty();
         }
 
-        return Optional.of(new AccessTokenClaims(jwt.getSubject(), role, sessionId, issuedAt));
-    }
-
-    private static Roles parseRole(String value) {
-        if (value == null) {
-            return null;
-        }
-        try {
-            return Roles.valueOf(value);
-        } catch (IllegalArgumentException ex) {
-            return null;
-        }
+        return Optional.of(new AccessTokenClaims(jwt.getSubject(), role, List.copyOf(permissions), sessionId, issuedAt));
     }
 
     private static boolean isBlank(String value) {

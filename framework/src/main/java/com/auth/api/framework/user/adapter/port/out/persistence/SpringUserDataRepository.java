@@ -8,4 +8,6 @@ import java.util.Optional;
 @Repository
 public interface SpringUserDataRepository extends JpaRepository<UserEntity, String> {
     Optional<UserEntity> findByEmail(String email);
+
+    boolean existsByRole_Id(Long roleId);
 }
