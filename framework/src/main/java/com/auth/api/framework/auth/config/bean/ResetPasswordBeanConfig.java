@@ -1,5 +1,7 @@
 package com.auth.api.framework.auth.config.bean;
 
+import com.auth.api.core.auth.application.port.out.AccessTokenBlacklistPort;
+import com.auth.api.core.auth.application.port.out.RefreshTokenPersistencePort;
 import com.auth.api.core.auth.domain.TokenPolicy;
 import com.auth.api.core.auth.application.port.in.password.HashPasswordUseCase;
 import com.auth.api.core.auth.application.port.in.password.reset.GenerateResetPasswordVerificationTokenUseCase;
@@ -73,7 +75,9 @@ public class ResetPasswordBeanConfig {
             HashPasswordUseCase hashPasswordUseCase,
             TransactionManager transactionManager,
             EmailPort emailPort,
-            EmailTemplateUseCase emailTemplateUseCase
+            EmailTemplateUseCase emailTemplateUseCase,
+            RefreshTokenPersistencePort refreshTokenPersistencePort,
+            AccessTokenBlacklistPort accessTokenBlacklistPort
     ) {
         return new UpdateResetPasswordService(
                 resetPasswordTokenValidator,
@@ -82,7 +86,9 @@ public class ResetPasswordBeanConfig {
                 hashPasswordUseCase,
                 transactionManager,
                 emailPort,
-                emailTemplateUseCase
+                emailTemplateUseCase,
+                refreshTokenPersistencePort,
+                accessTokenBlacklistPort
         );
     }
 }

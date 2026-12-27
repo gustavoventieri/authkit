@@ -1,5 +1,7 @@
 package com.auth.api.core.auth.application.service.password.reset;
 
+import com.auth.api.core.auth.application.port.out.AccessTokenBlacklistPort;
+import com.auth.api.core.auth.application.port.out.RefreshTokenPersistencePort;
 import com.auth.api.core.auth.application.dto.response.ValidResetPasswordToken;
 import com.auth.api.core.auth.application.port.in.password.HashPasswordUseCase;
 import com.auth.api.core.auth.application.port.in.password.reset.UpdateResetPasswordUseCase;
@@ -25,6 +27,8 @@ public class UpdateResetPasswordService implements UpdateResetPasswordUseCase {
     private final TransactionManager transactionManager;
     private final EmailPort emailPort;
     private final EmailTemplateUseCase emailTemplateUseCase;
+    private final RefreshTokenPersistencePort refreshTokenPersistencePort;
+    private final AccessTokenBlacklistPort accessTokenBlacklistPort;
 
     public UpdateResetPasswordService(
             ResetPasswordTokenValidator resetPasswordTokenValidator,
@@ -33,7 +37,9 @@ public class UpdateResetPasswordService implements UpdateResetPasswordUseCase {
             HashPasswordUseCase hashPasswordUseCase,
             TransactionManager transactionManager,
             EmailPort emailPort,
-            EmailTemplateUseCase emailTemplateUseCase
+            EmailTemplateUseCase emailTemplateUseCase,
+            RefreshTokenPersistencePort refreshTokenPersistencePort,
+            AccessTokenBlacklistPort accessTokenBlacklistPort
     ) {
         this.resetPasswordTokenValidator = resetPasswordTokenValidator;
         this.userAuthenticationPersistencePort = userAuthenticationPersistencePort;
@@ -42,6 +48,8 @@ public class UpdateResetPasswordService implements UpdateResetPasswordUseCase {
         this.transactionManager = transactionManager;
         this.emailPort = emailPort;
         this.emailTemplateUseCase = emailTemplateUseCase;
+        this.refreshTokenPersistencePort = refreshTokenPersistencePort;
+        this.accessTokenBlacklistPort = accessTokenBlacklistPort;
     }
 
     @Override
@@ -53,9 +61,14 @@ public class UpdateResetPasswordService implements UpdateResetPasswordUseCase {
         UserDomain updatedUser = valid.user().updatePassword(hashPasswordUseCase.execute(newPassword));
         ResetPasswordVerificationTokenDomain usedToken = valid.token().markAsUsed();
 
+        // Senha trocada = credencial antiga pode estar comprometida: encerra todas as sessões.
+        // Blacklist antes do banco: se o Redis falhar, a senha não é trocada e o usuário tenta de novo.
+        accessTokenBlacklistPort.revokeAllForUser(updatedUser.id());
+
         transactionManager.run(() -> {
             userAuthenticationPersistencePort.save(updatedUser);
             tokenPersistencePort.save(usedToken);
+            refreshTokenPersistencePort.revokeAllActiveByUserId(updatedUser.id());
         });
 
         try {
