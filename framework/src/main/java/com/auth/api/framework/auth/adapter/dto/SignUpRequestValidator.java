@@ -17,6 +17,8 @@ public record SignUpRequestValidator(
 
         @NotBlank(message = "Email is required")
         @Email(message = "Invalid email format")
+        // Mesmo tamanho da coluna tb_users.email: acima disso o insert falhava com 500
+        @Size(max = 255, message = "Email must not exceed 255 characters")
         String email,
 
 
