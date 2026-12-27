@@ -6,6 +6,10 @@ spring:
       hibernate:
         format_sql: true
 
+  web:
+    error:
+      include-message: always
+
 springdoc:
   api-docs:
     enabled: true
@@ -16,7 +20,3 @@ management:
   endpoint:
     health:
       show-details: always
-
-server:
-  error:
-    include-message: always

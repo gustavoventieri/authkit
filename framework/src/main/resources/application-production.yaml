@@ -10,6 +10,12 @@ spring:
     # Nunca permitir que o Flyway apague o schema em produção
     clean-disabled: true
 
+  web:
+    error:
+      include-message: never
+      include-stacktrace: never
+      include-exception: false
+
 springdoc:
   api-docs:
     enabled: false
@@ -20,12 +26,6 @@ management:
   endpoint:
     health:
       show-details: never
-
-server:
-  error:
-    include-message: never
-    include-stacktrace: never
-    include-exception: false
 
 app:
   jwt:
