@@ -1,5 +1,6 @@
 package com.auth.api.framework.auth.config.bean;
 
+import com.auth.api.core.auth.application.port.in.password.HashPasswordUseCase;
 import com.auth.api.core.auth.application.port.in.mfa.IssueMfaChallengeUseCase;
 import com.auth.api.core.auth.application.port.in.password.ComparePasswordUseCase;
 import com.auth.api.core.auth.application.port.in.sign.SignInUseCase;
@@ -15,12 +16,14 @@ public class SignInBeanConfig {
     public SignInUseCase signInUseCaseBean(
             UserAuthenticationPersistencePort userAuthenticationPort,
             ComparePasswordUseCase comparePasswordUseCase,
-            IssueMfaChallengeUseCase issueMfaChallengeUseCase
+            IssueMfaChallengeUseCase issueMfaChallengeUseCase,
+            HashPasswordUseCase hashPasswordUseCase
     ) {
         return new SignInService(
                 userAuthenticationPort,
                 comparePasswordUseCase,
-                issueMfaChallengeUseCase
+                issueMfaChallengeUseCase,
+                hashPasswordUseCase
         );
     }
 }
