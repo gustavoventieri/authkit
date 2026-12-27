@@ -69,6 +69,12 @@ server:
   forward-headers-strategy: native
 
 app:
+  openapi:
+    title: ${APP_NAME}
+    contact-name: ${APP_CONTACT_NAME}
+    contact-email: ${APP_CONTACT_EMAIL}
+    contact-url: ${APP_CONTACT_URL}
+    repository-url: ${APP_REPOSITORY_URL}
   jwt:
     # RSA (RS256). PEM PKCS#8 / X.509. Obrigatória; definir vazia (JWT_PRIVATE_KEY=) gera par efêmero (apenas dev). Gere com:
     #   openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out jwt-private.pem

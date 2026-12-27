@@ -6,7 +6,6 @@ import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Contact;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.info.License;
-import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -15,7 +14,7 @@ import org.springframework.context.annotation.Configuration;
 public class OpenApiConfiguration {
 
     @Bean
-    public OpenAPI financialApi() {
+    public OpenAPI openApi(OpenApiProperties properties) {
 
         return new OpenAPI()
                 .components(
@@ -30,23 +29,23 @@ public class OpenApiConfiguration {
                 )
 
                 .info(new Info()
-                        .title("Financial API")
-                        .description("""
-                                Financial API built with Clean Architecture
+                        .title(properties.title())
+                        .description(properties.title() + """
+                                 built with Clean Architecture
                                 and Hexagonal Architecture.
                                 """)
                         .version("v1")
                         .contact(new Contact()
-                                .name("Gustavo Ventieri")
-                                .email("seu@email.com")
-                                .url("https://github.com/seuusuario"))
+                                .name(properties.contactName())
+                                .email(properties.contactEmail())
+                                .url(properties.contactUrl()))
                         .license(new License()
                                 .name("MIT")))
 
                 .externalDocs(
                         new ExternalDocumentation()
                                 .description("Project Repository")
-                                .url("https://github.com/seuusuario/financial-api")
+                                .url(properties.repositoryUrl())
                 );
     }
 }
