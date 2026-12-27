@@ -19,6 +19,8 @@ public final class SecurityEndpoints {
             "/auth/mfa/recovery",
 
             "/sessions/refresh",
+            // Só depende do refresh token: precisa funcionar mesmo com o access token já expirado
+            "/sessions/logout",
 
             "/.well-known/jwks.json",
             "/.well-known/public-key.pem",
@@ -62,6 +64,7 @@ public final class SecurityEndpoints {
                 || path.equals("/auth/mfa/totp/verify")
                 || path.equals("/auth/mfa/recovery")
                 || path.equals("/sessions/refresh")
+                || path.equals("/sessions/logout")
                 || path.equals("/.well-known/jwks.json")
                 || path.equals("/.well-known/public-key.pem")
                 || path.equals("/scalar")
