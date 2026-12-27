@@ -1,5 +1,6 @@
 package com.auth.api.framework.auth.config.bean;
 
+import com.auth.api.core.auth.application.port.out.AccessTokenBlacklistPort;
 import com.auth.api.core.auth.domain.TokenPolicy;
 import com.auth.api.core.auth.application.port.in.mfa.AdminResetMfaUseCase;
 import com.auth.api.core.auth.application.port.in.mfa.ConfirmTotpSetupUseCase;
@@ -198,7 +199,8 @@ public class MfaBeanConfig {
             RefreshTokenPersistencePort refreshTokenPersistencePort,
             TransactionManager transactionManager,
             EmailPort emailPort,
-            EmailTemplateUseCase emailTemplateUseCase
+            EmailTemplateUseCase emailTemplateUseCase,
+            AccessTokenBlacklistPort accessTokenBlacklistPort
     ) {
         return new AdminResetMfaService(
                 userAuthenticationPersistencePort,
@@ -208,7 +210,8 @@ public class MfaBeanConfig {
                 refreshTokenPersistencePort,
                 transactionManager,
                 emailPort,
-                emailTemplateUseCase
+                emailTemplateUseCase,
+                accessTokenBlacklistPort
         );
     }
 }

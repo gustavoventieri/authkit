@@ -1,5 +1,6 @@
 package com.auth.api.core.auth.application.service.mfa;
 
+import com.auth.api.core.auth.application.port.out.AccessTokenBlacklistPort;
 import com.auth.api.core.auth.application.dto.response.AdminMfaResetResponse;
 import com.auth.api.core.auth.application.port.in.mfa.AdminResetMfaUseCase;
 import com.auth.api.core.auth.application.port.out.MfaChallengePersistencePort;
@@ -25,7 +26,7 @@ import static com.auth.api.core.shared.util.ValidationUtils.requireNotBlank;
  * suporte fora da API; este caso de uso só executa o reset depois dessa verificação.
  *
  * Efeitos: mfaStatus -> PENDING, apaga segredo TOTP, códigos de recuperação e desafios
- * pendentes, revoga todas as sessões e avisa o usuário por e-mail.
+ * pendentes, revoga todas as sessões (inclusive os access tokens já emitidos) e avisa o usuário por e-mail.
  */
 @Slf4j
 public class AdminResetMfaService implements AdminResetMfaUseCase {
@@ -38,6 +39,7 @@ public class AdminResetMfaService implements AdminResetMfaUseCase {
     private final TransactionManager transactionManager;
     private final EmailPort emailPort;
     private final EmailTemplateUseCase emailTemplateUseCase;
+    private final AccessTokenBlacklistPort accessTokenBlacklistPort;
 
     public AdminResetMfaService(
             UserAuthenticationPersistencePort userAuthenticationPersistencePort,
@@ -47,7 +49,8 @@ public class AdminResetMfaService implements AdminResetMfaUseCase {
             RefreshTokenPersistencePort refreshTokenPersistencePort,
             TransactionManager transactionManager,
             EmailPort emailPort,
-            EmailTemplateUseCase emailTemplateUseCase
+            EmailTemplateUseCase emailTemplateUseCase,
+            AccessTokenBlacklistPort accessTokenBlacklistPort
     ) {
         this.userAuthenticationPersistencePort = userAuthenticationPersistencePort;
         this.userTotpPersistencePort = userTotpPersistencePort;
@@ -57,6 +60,7 @@ public class AdminResetMfaService implements AdminResetMfaUseCase {
         this.transactionManager = transactionManager;
         this.emailPort = emailPort;
         this.emailTemplateUseCase = emailTemplateUseCase;
+        this.accessTokenBlacklistPort = accessTokenBlacklistPort;
     }
 
     @Override
@@ -74,6 +78,10 @@ public class AdminResetMfaService implements AdminResetMfaUseCase {
                 .orElseThrow(() -> new NotFoundException("User not found"));
 
         UserDomain resetUser = user.resetMfa();
+
+        // Blacklist antes do banco: se o Redis falhar, nada é alterado. Se a transação falhar
+        // depois, os access tokens só ficam bloqueados até expirar (o usuário renova a sessão).
+        accessTokenBlacklistPort.revokeAllForUser(user.id());
 
         int revokedSessions = transactionManager.execute(() -> {
             userAuthenticationPersistencePort.save(resetUser);
