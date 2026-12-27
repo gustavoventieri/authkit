@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -16,6 +17,8 @@ public interface SpringPermissionDataRepository extends JpaRepository<Permission
     Optional<PermissionEntity> findByName(String name);
 
     boolean existsByName(String name);
+
+    List<PermissionEntity> findAllByNameIn(Collection<String> names);
 
     @Query(value = """
             select p.* from tb_permissions p

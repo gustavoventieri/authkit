@@ -1,0 +1,39 @@
+package com.auth.api.framework.access.adapter.dto;
+
+import com.auth.api.core.access.application.dto.command.LinkCommand;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+import java.util.Set;
+
+/**
+ * @param roles       roles que veem o link (ex.: ["USER"] = todos os usuários)
+ * @param permissions permissions que veem o link (ex.: ["financial"])
+ */
+public record LinkRequestValidator(
+
+        @NotBlank(message = "Name is required")
+        @Size(max = 100, message = "Name must have at most 100 characters")
+        String name,
+
+        @NotBlank(message = "URL is required")
+        @Size(max = 2048, message = "URL must have at most 2048 characters")
+        String url,
+
+        @Size(max = 500, message = "Description must have at most 500 characters")
+        String description,
+
+        @NotNull(message = "Active is required")
+        Boolean active,
+
+        Set<String> roles,
+
+        Set<String> permissions
+
+) {
+
+    public LinkCommand toCommand() {
+        return new LinkCommand(name, url, description, active, roles, permissions);
+    }
+}
