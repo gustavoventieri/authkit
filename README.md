@@ -239,6 +239,7 @@ A link without roles and permissions is shown only to admins. New attributes (ne
 - **Opaque refresh token**, randomly generated and stored **only as a hash** (never in plain text) — the same pattern is applied to the email verification OTP code.
 - **Mandatory TOTP MFA** (RFC 6238): secret encrypted with **AES-256-GCM** (`MFA_ENCRYPTION_KEY`), single-use login challenge with a configurable expiration and attempt limit, code reuse blocking, and recovery codes stored only as hashes.
 - **BCrypt** password hashing with a *strength* configurable through an environment variable.
+- **Password policy** on sign-up and password reset: 8 to 255 characters with an uppercase letter, a lowercase letter, a number and a special character.
 - **`httpOnly` + `secure` + `SameSite=Strict` cookies** for access and refresh tokens, mitigating XSS and CSRF in token delivery.
 - **CSRF protection** in SPA mode (`csrf.spa()`): `XSRF-TOKEN` cookie + `X-XSRF-TOKEN` header, with exceptions only for the public authentication endpoints.
 - **Optimistic locking** (`@Version`) on users, MFA challenges, TOTP secrets and recovery codes: concurrent requests cannot reuse the same challenge/code or overwrite each other's changes (409).

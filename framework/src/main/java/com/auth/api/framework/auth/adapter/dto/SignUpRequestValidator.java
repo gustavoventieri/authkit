@@ -3,6 +3,7 @@ package com.auth.api.framework.auth.adapter.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record SignUpRequestValidator(
@@ -20,10 +21,7 @@ public record SignUpRequestValidator(
 
 
         @NotBlank(message = "Password is required")
-        @Size(
-                min = 8,
-                message = "Password must have at least 8 characters"
-        )
+        @Pattern(regexp = PasswordPolicy.REGEX, message = PasswordPolicy.MESSAGE)
         String password
 
 ) {
