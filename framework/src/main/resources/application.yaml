@@ -3,8 +3,8 @@ spring:
     import: "optional:file:env.properties"
 
   profiles:
-    # Perfil usado quando SPRING_PROFILES_ACTIVE não é definido (development | production)
-    default: development
+    # Obrigatório: development | production
+    active: ${APP_PROFILE}
 
   application:
     name: ${APP_NAME}
