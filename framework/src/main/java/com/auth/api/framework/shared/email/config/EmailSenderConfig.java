@@ -1,6 +1,7 @@
 package com.auth.api.framework.shared.email.config;
 
 import com.auth.api.core.shared.email.EmailPort;
+import com.auth.api.framework.shared.email.AsyncEmailSender;
 import com.auth.api.framework.shared.email.ResendEmailAdapter;
 import com.auth.api.framework.shared.email.SmtpEmailAdapter;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -18,7 +19,8 @@ import java.util.Properties;
 
 /**
  * Escolhe por onde os e-mails saem (EMAIL_PROVIDER). Cada provedor só lê as próprias variáveis:
- * com resend, as MAIL_* não precisam existir, e com smtp, as RESEND_*.
+ * com resend, as MAIL_* não precisam existir, e com smtp, as RESEND_*. Os dois enviam em segundo
+ * plano (AsyncEmailSender); o close() dele, inferido pelo Spring, termina a fila no desligamento.
  */
 @Configuration
 @EnableConfigurationProperties(EmailProperties.class)
@@ -44,12 +46,16 @@ public class EmailSenderConfig {
             mail.put("mail.smtp.auth", "true");
             mail.put("mail.smtp.starttls.enable", "true");
             mail.put("mail.smtp.starttls.required", "true");
+            // Sem isso o JavaMail espera para sempre um servidor que não responde
+            mail.put("mail.smtp.connectiontimeout", "10000");
+            mail.put("mail.smtp.timeout", "15000");
+            mail.put("mail.smtp.writetimeout", "15000");
             return sender;
         }
 
         @Bean
         EmailPort smtpEmailAdapter(JavaMailSender javaMailSender) {
-            return new SmtpEmailAdapter(javaMailSender);
+            return new AsyncEmailSender(new SmtpEmailAdapter(javaMailSender));
         }
     }
 
@@ -66,7 +72,7 @@ public class EmailSenderConfig {
             SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
             requestFactory.setConnectTimeout(CONNECT_TIMEOUT);
             requestFactory.setReadTimeout(READ_TIMEOUT);
-            return new ResendEmailAdapter(properties, RestClient.builder().requestFactory(requestFactory));
+            return new AsyncEmailSender(new ResendEmailAdapter(properties, RestClient.builder().requestFactory(requestFactory)));
         }
     }
 }

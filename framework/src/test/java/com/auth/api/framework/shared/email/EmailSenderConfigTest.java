@@ -30,7 +30,8 @@ class EmailSenderConfigTest {
                         "app.email.resend.from=${RESEND_FROM}")
                 .run(context -> {
                     assertThat(context).hasNotFailed();
-                    assertThat(context.getBean(EmailPort.class)).isInstanceOf(SmtpEmailAdapter.class);
+                    assertThat(context.getBean(EmailPort.class)).isInstanceOf(AsyncEmailSender.class);
+                    assertThat(((AsyncEmailSender) context.getBean(EmailPort.class)).delegate()).isInstanceOf(SmtpEmailAdapter.class);
                     assertThat(context).hasSingleBean(JavaMailSender.class);
                 });
     }
@@ -46,7 +47,8 @@ class EmailSenderConfigTest {
                         "app.email.smtp.port=${MAIL_PORT}")
                 .run(context -> {
                     assertThat(context).hasNotFailed();
-                    assertThat(context.getBean(EmailPort.class)).isInstanceOf(ResendEmailAdapter.class);
+                    assertThat(context.getBean(EmailPort.class)).isInstanceOf(AsyncEmailSender.class);
+                    assertThat(((AsyncEmailSender) context.getBean(EmailPort.class)).delegate()).isInstanceOf(ResendEmailAdapter.class);
                     assertThat(context).doesNotHaveBean(JavaMailSender.class);
                 });
     }
