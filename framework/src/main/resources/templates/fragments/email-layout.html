@@ -37,13 +37,13 @@
         }
 
         @media (prefers-color-scheme: dark) {
-            .bg-page    { background-color: #09090b !important; }
-            .bg-card    { background-color: #18181b !important; }
-            .bg-soft    { background-color: #27272a !important; }
-            .border     { border-color: #3f3f46 !important; }
-            .text-strong{ color: #fafafa !important; }
-            .text-body  { color: #d4d4d8 !important; }
-            .text-muted { color: #a1a1aa !important; }
+            .bg-page    { background-color: #0A0A0A !important; }
+            .bg-card    { background-color: #161414 !important; }
+            .bg-soft    { background-color: #262122 !important; }
+            .border     { border-color: #2E2829 !important; }
+            .text-strong{ color: #F5F0E8 !important; }
+            .text-body  { color: #D9CFC6 !important; }
+            .text-muted { color: #A8A09C !important; }
         }
     </style>
 </head>
@@ -52,27 +52,27 @@
 <table role="presentation">
     <!-- Header -->
     <tr th:fragment="header(subtitle)">
-        <td class="px" style="background-color:#18181b; padding:28px 40px;" bgcolor="#18181b">
+        <td class="px" style="background-color:#8F1D2C; padding:28px 40px;" bgcolor="#8F1D2C">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                 <tr>
                     <td valign="middle" style="width:40px;">
                         <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                             <tr>
-                                <td align="center" valign="middle" width="36" height="36" bgcolor="#10b981"
-                                    style="width:36px; height:36px; background-color:#10b981; border-radius:10px;
+                                <td align="center" valign="middle" width="36" height="36" bgcolor="#FFFDF8"
+                                    style="width:36px; height:36px; background-color:#FFFDF8; border-radius:10px;
                                            font-family:Arial, Helvetica, sans-serif; font-size:18px; font-weight:700;
-                                           color:#ffffff; line-height:36px;">
+                                           color:#8F1D2C; line-height:36px;">
                                     [[${#strings.toUpperCase(#strings.substring(appName, 0, 1))}]]
                                 </td>
                             </tr>
                         </table>
                     </td>
                     <td valign="middle" style="padding-left:12px; font-family:Arial, Helvetica, sans-serif;">
-                        <div style="font-size:18px; font-weight:700; color:#ffffff; line-height:1.2;">
+                        <div style="font-size:18px; font-weight:700; color:#FFFDF8; line-height:1.2;">
                             [[${appName}]]
                         </div>
                         <div th:text="${subtitle}"
-                             style="margin-top:2px; font-size:12px; color:#a1a1aa; line-height:1.4;">
+                             style="margin-top:2px; font-size:12px; color:#F1D9DC; line-height:1.4;">
                             Subtitle
                         </div>
                     </td>
@@ -84,16 +84,16 @@
     <!-- Footer -->
     <tr th:fragment="footer">
         <td class="px border" align="center"
-            style="border-top:1px solid #e4e4e7; padding:28px 40px; font-family:Arial, Helvetica, sans-serif;">
-            <div class="text-muted" style="font-size:12px; line-height:1.6; color:#71717a;">
+            style="border-top:1px solid #EADFCB; padding:28px 40px; font-family:Arial, Helvetica, sans-serif;">
+            <div class="text-muted" style="font-size:12px; line-height:1.6; color:#63544B;">
                 This is an automated email. Please do not reply.
             </div>
-            <div class="text-muted" style="margin-top:4px; font-size:12px; line-height:1.6; color:#71717a;">
+            <div class="text-muted" style="margin-top:4px; font-size:12px; line-height:1.6; color:#63544B;">
                 [[${appName}]] will never ask for your password or codes by email, phone or message.
             </div>
             <div class="text-muted"
                  th:text="|© ${#dates.year(#dates.createNow())} ${appName}. All rights reserved.|"
-                 style="margin-top:12px; font-size:11px; color:#a1a1aa;">
+                 style="margin-top:12px; font-size:11px; color:#8C7B70;">
                 © 2026 [[${appName}]]. All rights reserved.
             </div>
         </td>
