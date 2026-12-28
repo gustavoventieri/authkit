@@ -1,8 +1,10 @@
-# AuthKit
+# Olimpo Back
 
 An authentication and authorization API built with **Java 21 + Spring Boot**, applying **Clean Architecture**, **Hexagonal Architecture (Ports & Adapters)** and **Domain-Driven Design (DDD)** principles.
 
 The project started as the authentication module of a larger financial platform and was extracted here as a **sample/portfolio project** to demonstrate how to structure an auth API that is robust, secure and decoupled from frameworks.
+
+It is the back-end of **Olimpo**, a single access point to the platforms a company uses. The web app lives in [olimpo-front](https://github.com/gustavoventieri/olimpo-front).
 
 <p>
   <img src="https://img.shields.io/badge/Java-21-orange?logo=openjdk&logoColor=white" alt="Java 21"/>
@@ -39,7 +41,7 @@ The project started as the authentication module of a larger financial platform 
 
 ## About the project
 
-**AuthKit** implements a complete authentication flow with **short-lived JWT access tokens + refresh token sessions**, sign-up with **email verification via OTP code**, mandatory **TOTP MFA**, session control (list and revoke sessions, with immediate access token revocation through a **Redis blacklist**) and a **hub** that shows each user the links they can access, combining **dynamic roles (RBAC)**, **permissions** and **attribute rules (ABAC)**.
+**Olimpo Back** implements a complete authentication flow with **short-lived JWT access tokens + refresh token sessions**, sign-up with **email verification via OTP code**, mandatory **TOTP MFA**, session control (list and revoke sessions, with immediate access token revocation through a **Redis blacklist**) and a **hub** that shows each user the links they can access, combining **dynamic roles (RBAC)**, **permissions** and **attribute rules (ABAC)**.
 
 The goal is not just to "make login work", but to show how to organize a real-world API:
 
@@ -118,7 +120,7 @@ This separation ensures that authentication rules (e.g. "an expired refresh toke
 ## Folder structure
 
 ```
-authkit/
+olimpo-back/
 ├── core/                              # Domain + business rules (framework-agnostic)
 │   └── src/main/java/com/auth/api/core/
 │       ├── auth/
@@ -335,8 +337,8 @@ The schema is managed by **Flyway** (`framework/src/main/resources/db/migration`
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/gustavoventieri/authkit.git
-cd authkit
+git clone https://github.com/gustavoventieri/olimpo-back.git
+cd olimpo-back
 
 # 2. Configure the environment variables
 cp framework/env.properties.example framework/env.properties
@@ -356,8 +358,8 @@ The API starts at `http://localhost:8080/api/v1` (port configurable via `APP_POR
 Alternatively, you can build and run everything with Docker:
 
 ```bash
-docker build -t authkit .
-docker run --env-file framework/env.properties -p 8080:8080 authkit
+docker build -t olimpo-back .
+docker run --env-file framework/env.properties -p 8080:8080 olimpo-back
 ```
 
 ## Tests

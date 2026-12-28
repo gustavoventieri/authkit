@@ -6,22 +6,22 @@
     <style th:replace="~{fragments/email-layout :: styles}"></style>
 </head>
 
-<body class="bg-page" style="margin:0; padding:0; background-color:#f4f4f5;">
+<body class="bg-page" style="margin:0; padding:0; background-color:#FBF5E9;">
 
 <!-- Preheader -->
-<div style="display:none; max-height:0; max-width:0; overflow:hidden; opacity:0; mso-hide:all; font-size:1px; line-height:1px; color:#f4f4f5;">
+<div style="display:none; max-height:0; max-width:0; overflow:hidden; opacity:0; mso-hide:all; font-size:1px; line-height:1px; color:#FBF5E9;">
     Support reset the two-factor authentication of your account.
     &#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;
 </div>
 
 <table role="presentation" class="bg-page wrapper" width="100%" cellpadding="0" cellspacing="0" border="0"
-       bgcolor="#f4f4f5" style="background-color:#f4f4f5; padding:40px 16px;">
+       bgcolor="#FBF5E9" style="background-color:#FBF5E9; padding:40px 16px;">
     <tr>
         <td align="center">
             <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
             <table role="presentation" class="bg-card" width="100%" cellpadding="0" cellspacing="0" border="0"
-                   bgcolor="#ffffff"
-                   style="max-width:600px; background-color:#ffffff; border-radius:16px; overflow:hidden;
+                   bgcolor="#FFFDF8"
+                   style="max-width:600px; background-color:#FFFDF8; border-radius:16px; overflow:hidden;
                           box-shadow:0 1px 3px rgba(0,0,0,0.06);">
 
                 <tr th:replace="~{fragments/email-layout :: header('Account security')}"></tr>
@@ -30,35 +30,35 @@
                     <td class="px content" style="padding:40px; font-family:Arial, Helvetica, sans-serif;">
 
                         <span style="display:inline-block; padding:6px 12px; border-radius:999px;
-                                     background-color:#fffbeb; color:#b45309; font-size:11px; font-weight:700;
+                                     background-color:#F6E6E8; color:#8F1D2C; font-size:11px; font-weight:700;
                                      letter-spacing:.8px;">
                             MFA RESET
                         </span>
 
                         <h1 class="h1 text-strong"
-                            style="margin:20px 0 12px; font-size:26px; line-height:1.3; font-weight:700; color:#18181b;">
+                            style="margin:20px 0 12px; font-size:26px; line-height:1.3; font-weight:700; color:#241816;">
                             Two-factor authentication reset
                         </h1>
 
-                        <p class="text-body" style="margin:0 0 16px; font-size:15px; line-height:1.7; color:#52525b;">
-                            Hi, <strong class="text-strong" th:text="${name}" style="color:#18181b;">User</strong>.
+                        <p class="text-body" style="margin:0 0 16px; font-size:15px; line-height:1.7; color:#4E3F37;">
+                            Hi, <strong class="text-strong" th:text="${name}" style="color:#241816;">User</strong>.
                         </p>
 
-                        <p class="text-body" style="margin:0 0 28px; font-size:15px; line-height:1.7; color:#52525b;">
+                        <p class="text-body" style="margin:0 0 28px; font-size:15px; line-height:1.7; color:#4E3F37;">
                             At the request of support, the authenticator app and the recovery codes
                             of your [[${appName}]] account were removed and every session was signed out.
                         </p>
 
                         <!-- Tips -->
                         <table role="presentation" class="bg-soft border" width="100%" cellpadding="0" cellspacing="0" border="0"
-                               bgcolor="#fafafa"
-                               style="background-color:#fafafa; border:1px solid #e4e4e7; border-radius:12px;">
+                               bgcolor="#F3EADA"
+                               style="background-color:#F3EADA; border:1px solid #EADFCB; border-radius:12px;">
                             <tr>
                                 <td style="padding:20px 24px;">
-                                    <div class="text-strong" style="font-size:14px; font-weight:700; color:#18181b;">
+                                    <div class="text-strong" style="font-size:14px; font-weight:700; color:#241816;">
                                         Next step
                                     </div>
-                                    <div class="text-muted" style="margin-top:6px; font-size:13px; line-height:1.6; color:#71717a;">
+                                    <div class="text-muted" style="margin-top:6px; font-size:13px; line-height:1.6; color:#63544B;">
                                         On your next sign-in, after your password, you will scan a new QR code
                                         with your authenticator app and get new recovery codes.
                                     </div>
@@ -68,14 +68,14 @@
 
                         <!-- Alert -->
                         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
-                               bgcolor="#fef2f2"
-                               style="margin-top:12px; background-color:#fef2f2; border:1px solid #fecaca; border-radius:12px;">
+                               bgcolor="#FBEDED"
+                               style="margin-top:12px; background-color:#FBEDED; border:1px solid #F1C9C9; border-radius:12px;">
                             <tr>
                                 <td style="padding:20px 24px;">
-                                    <div style="font-size:14px; font-weight:700; color:#991b1b;">
+                                    <div style="font-size:14px; font-weight:700; color:#C81E1E;">
                                         Wasn't you?
                                     </div>
-                                    <div style="margin-top:6px; font-size:13px; line-height:1.6; color:#7f1d1d;">
+                                    <div style="margin-top:6px; font-size:13px; line-height:1.6; color:#4E3F37;">
                                         If you did not request this reset, contact support
                                         immediately and change your password.
                                     </div>
