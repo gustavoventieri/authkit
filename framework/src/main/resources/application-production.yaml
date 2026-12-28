@@ -6,7 +6,8 @@ spring:
       # aceita poucas conexões no total (15 no plano gratuito). Ociosa, cada instância mantém só 1.
       maximum-pool-size: 3
       minimum-idle: 1
-      idle-timeout: 60s
+      # Em milissegundos (o Hikari não aceita "60s")
+      idle-timeout: 60000
 
   jpa:
     show-sql: false
