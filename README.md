@@ -305,7 +305,9 @@ Every value comes from environment variables (or `framework/env.properties`, imp
 | `EMAIL_CODE_EXPIRATION_TIME` | Lifetime of email codes (verification and password reset) |
 | `EMAIL_CODE_RESEND_INTERVAL` | Minimum interval between two verification codes for the same account (e.g. `60s`) |
 | `BCRYPT_FACTOR` | BCrypt strength |
-| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | SMTP server |
+| `EMAIL_PROVIDER` | How emails are sent: `smtp` or `resend` (each one reads only its own variables) |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | SMTP server (`EMAIL_PROVIDER=smtp`) |
+| `RESEND_API_KEY`, `RESEND_FROM` | [Resend](https://resend.com) API key and sender, from a domain verified in Resend (`EMAIL_PROVIDER=resend`) |
 | `MFA_ENCRYPTION_KEY` | AES-256 key (Base64, 32 bytes) encrypting the TOTP secrets |
 | `MFA_ISSUER` | Name shown in the authenticator app |
 
