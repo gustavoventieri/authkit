@@ -1,5 +1,13 @@
 # Perfil de produção: sem SQL no log, sem documentação exposta e sem detalhes internos nos erros.
 spring:
+  datasource:
+    hikari:
+      # Pool pequeno por instância: o Vercel sobe várias ao mesmo tempo e o pooler do Supabase (modo Session)
+      # aceita poucas conexões no total (15 no plano gratuito). Ociosa, cada instância mantém só 1.
+      maximum-pool-size: 3
+      minimum-idle: 1
+      idle-timeout: 60s
+
   jpa:
     show-sql: false
     properties:
