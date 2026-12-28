@@ -37,4 +37,6 @@ COPY --from=builder /build/app.jar /app/app.jar
 
 USER 10001:10001
 
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-XX:+ExitOnOutOfMemoryError", "-jar", "/app/app.jar"]
+# TieredStopAtLevel=1: só o compilador rápido da JVM. A API sobe ~40% mais rápido (o Vercel desiste se ela
+# não abrir a porta em ~29s), em troca de um pouco menos de desempenho em uso contínuo
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-XX:TieredStopAtLevel=1", "-XX:+ExitOnOutOfMemoryError", "-jar", "/app/app.jar"]
