@@ -179,6 +179,7 @@ All routes use the `/api/v1` context path.
 | `GET`    | `/me`                             | Authenticated user: name, email, role and permissions     | JWT                |
 | `POST`   | `/me/password`                    | Changes your password (checks the current one; signs out every session) | JWT + CSRF |
 | `GET`    | `/hub`                            | Links the authenticated user can access                   | JWT                |
+| `GET`    | `/admin/users`                    | Lists users, newest first (`search` by name or email, `page` from 0, `size` up to 100) | JWT + ADMIN |
 | `POST`   | `/admin/users/{userId}/mfa/reset` | Resets MFA for users who lost their phone and codes       | JWT + ADMIN + CSRF |
 | `GET`    | `/admin/roles`                    | Lists roles                                               | JWT + ADMIN        |
 | `POST`   | `/admin/roles`                    | Creates a role                                            | JWT + ADMIN + CSRF |
