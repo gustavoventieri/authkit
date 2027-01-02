@@ -29,6 +29,9 @@ public class LinkEntity {
     @Column(length = 500)
     private String description;
 
+    @Column(length = 24)
+    private String tag;
+
     @Column(nullable = false)
     private boolean active;
 

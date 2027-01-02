@@ -56,6 +56,6 @@ class LinkAccessPolicyTest {
     }
 
     private static LinkDomain link(String name, boolean active, Set<String> roles, Set<String> permissions) {
-        return LinkDomain.create(name, "https://" + name, null, active, roles, permissions);
+        return LinkDomain.create(name, "https://" + name, null, null, active, roles, permissions);
     }
 }

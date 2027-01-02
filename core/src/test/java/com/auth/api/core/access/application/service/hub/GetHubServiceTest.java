@@ -31,8 +31,8 @@ class GetHubServiceTest {
         when(users.findById(USER_ID)).thenReturn(Optional.of(activeUser()));
         when(permissions.findByUserId(USER_ID)).thenReturn(List.of(new PermissionDomain(1L, "financial")));
         when(links.findAllActive()).thenReturn(List.of(
-                LinkDomain.create("arts.com", "https://arts.com", null, true, Set.of(), Set.of("arts")),
-                LinkDomain.create("financial.com", "https://financial.com", null, true, Set.of(), Set.of("financial"))
+                LinkDomain.create("arts.com", "https://arts.com", null, null, true, Set.of(), Set.of("arts")),
+                LinkDomain.create("financial.com", "https://financial.com", null, null, true, Set.of(), Set.of("financial"))
         ));
 
         assertEquals(List.of("financial.com"), service.execute(USER_ID).stream().map(LinkDomain::name).toList());
