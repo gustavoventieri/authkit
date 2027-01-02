@@ -12,6 +12,7 @@ import com.auth.api.framework.auth.adapter.dto.MfaSetupRequestValidator;
 import com.auth.api.framework.auth.adapter.dto.response.RecoveryCodesResponseDTO;
 import com.auth.api.framework.auth.adapter.dto.response.TotpSetupResponseDTO;
 import com.auth.api.framework.auth.adapter.port.in.web.support.AuthCookieWriter;
+import com.auth.api.framework.auth.adapter.port.in.web.support.ClientIpResolver;
 import com.auth.api.framework.auth.adapter.port.in.web.support.ClientRequestInfo;
 import com.auth.api.framework.shared.dto.response.ControllerResponseDTO;
 import com.auth.api.framework.shared.handler.dto.ErrorResponse;
@@ -45,19 +46,22 @@ public class MfaController {
     private final VerifyTotpUseCase verifyTotpUseCase;
     private final VerifyRecoveryCodeUseCase verifyRecoveryCodeUseCase;
     private final AuthCookieWriter authCookieWriter;
+    private final ClientIpResolver clientIpResolver;
 
     public MfaController(
             SetupTotpUseCase setupTotpUseCase,
             ConfirmTotpSetupUseCase confirmTotpSetupUseCase,
             VerifyTotpUseCase verifyTotpUseCase,
             VerifyRecoveryCodeUseCase verifyRecoveryCodeUseCase,
-            AuthCookieWriter authCookieWriter
+            AuthCookieWriter authCookieWriter,
+            ClientIpResolver clientIpResolver
     ) {
         this.setupTotpUseCase = setupTotpUseCase;
         this.confirmTotpSetupUseCase = confirmTotpSetupUseCase;
         this.verifyTotpUseCase = verifyTotpUseCase;
         this.verifyRecoveryCodeUseCase = verifyRecoveryCodeUseCase;
         this.authCookieWriter = authCookieWriter;
+        this.clientIpResolver = clientIpResolver;
     }
 
     @PostMapping("/totp/setup")
@@ -108,7 +112,7 @@ public class MfaController {
         MfaSetupCompletedResponse result = confirmTotpSetupUseCase.execute(
                 request.mfaToken(),
                 request.code(),
-                ClientRequestInfo.ip(httpRequest),
+                clientIpResolver.ip(httpRequest),
                 ClientRequestInfo.device(httpRequest)
         );
 
@@ -143,7 +147,7 @@ public class MfaController {
         AuthResponse authResponse = verifyTotpUseCase.execute(
                 request.mfaToken(),
                 request.code(),
-                ClientRequestInfo.ip(httpRequest),
+                clientIpResolver.ip(httpRequest),
                 ClientRequestInfo.device(httpRequest)
         );
 
@@ -173,7 +177,7 @@ public class MfaController {
         AuthResponse authResponse = verifyRecoveryCodeUseCase.execute(
                 request.mfaToken(),
                 request.recoveryCode(),
-                ClientRequestInfo.ip(httpRequest),
+                clientIpResolver.ip(httpRequest),
                 ClientRequestInfo.device(httpRequest)
         );
 
