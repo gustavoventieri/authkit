@@ -19,16 +19,27 @@ RUN chmod +x mvnw \
 ############################
 # Runtime
 ############################
-FROM eclipse-temurin:21.0.13_9-jre-alpine-3.24 AS runner
+# Só fornece o Java e a libc (musl): a imagem final não leva nada do Alpine além disso
+FROM eclipse-temurin:21.0.13_9-jre-alpine-3.24 AS jre
 
-# Aplica os patches de segurança do Alpine e remove pacotes que não são usados em runtime:
-# gnupg e coreutils (CVEs sem correção; o BusyBox cobre os comandos básicos e o java não depende deles).
-RUN apk upgrade --no-cache \
-    && apk del --no-cache gnupg coreutils coreutils-env coreutils-fmt coreutils-sha512sum
+# Usuário de sistema sem shell e sem home, com UID/GID fixos (compatível com runAsNonRoot), e um /tmp
+# gravável para o Tomcat. A imagem final não tem adduser nem mkdir, então tudo é preparado aqui.
+RUN mkdir -p /rootfs/etc /rootfs/tmp /rootfs/lib \
+    && chmod 1777 /rootfs/tmp \
+    && echo "appuser:x:10001:10001:appuser:/nonexistent:/sbin/nologin" > /rootfs/etc/passwd \
+    && echo "appuser:x:10001:" > /rootfs/etc/group \
+    && cp /lib/ld-musl-*.so.1 /rootfs/lib/ \
+    && cp -P /lib/libc.musl-*.so.1 /rootfs/lib/
 
-# Usuário de sistema sem shell, sem home e com UID/GID fixos (compatível com runAsNonRoot).
-RUN addgroup -S -g 10001 appuser \
-    && adduser -S -D -H -u 10001 -G appuser -h /nonexistent -s /sbin/nologin appuser
+# Sem shell, BusyBox, OpenSSL ou apk: o Java usa o próprio TLS e os certificados da JDK, então nada disso
+# é necessário em runtime e as CVEs desses pacotes não entram na imagem
+FROM scratch AS runner
+
+COPY --from=jre /rootfs/ /
+COPY --from=jre /opt/java/openjdk /opt/java/openjdk
+
+ENV JAVA_HOME=/opt/java/openjdk \
+    LANG=C.UTF-8
 
 WORKDIR /app
 
@@ -39,4 +50,4 @@ USER 10001:10001
 
 # TieredStopAtLevel=1: só o compilador rápido da JVM. A API sobe ~40% mais rápido (o Vercel desiste se ela
 # não abrir a porta em ~29s), em troca de um pouco menos de desempenho em uso contínuo
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-XX:TieredStopAtLevel=1", "-XX:+ExitOnOutOfMemoryError", "-jar", "/app/app.jar"]
+ENTRYPOINT ["/opt/java/openjdk/bin/java", "-XX:MaxRAMPercentage=75", "-XX:TieredStopAtLevel=1", "-XX:+ExitOnOutOfMemoryError", "-jar", "/app/app.jar"]
