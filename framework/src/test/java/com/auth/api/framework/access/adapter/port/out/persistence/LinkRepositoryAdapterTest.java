@@ -30,9 +30,9 @@ class LinkRepositoryAdapterTest {
     void savesRolesAndPermissionsAndHidesInactiveLinksFromTheActiveList() {
         PermissionDomain financial = permissions.save(PermissionDomain.create("fin-" + UUID.randomUUID().toString().substring(0, 8)));
 
-        LinkDomain active = links.save(LinkDomain.create("Financial", "https://financial.com", null, true,
+        LinkDomain active = links.save(LinkDomain.create("Financial", "https://financial.com", null, null, true,
                 Set.of(RoleDomain.USER), Set.of(financial.name())));
-        LinkDomain inactive = links.save(LinkDomain.create("Old", "https://old.com", null, false, Set.of(), Set.of()));
+        LinkDomain inactive = links.save(LinkDomain.create("Old", "https://old.com", null, null, false, Set.of(), Set.of()));
 
         LinkDomain reloaded = links.findById(active.id()).orElseThrow();
         assertEquals(Set.of(RoleDomain.USER), reloaded.roles());
@@ -46,7 +46,7 @@ class LinkRepositoryAdapterTest {
     @Test
     void deletingAPermissionRemovesItFromLinks() {
         PermissionDomain temp = permissions.save(PermissionDomain.create("tmp-" + UUID.randomUUID().toString().substring(0, 8)));
-        LinkDomain link = links.save(LinkDomain.create("Temp", "https://temp.com", null, true, Set.of(), Set.of(temp.name())));
+        LinkDomain link = links.save(LinkDomain.create("Temp", "https://temp.com", null, null, true, Set.of(), Set.of(temp.name())));
 
         permissions.deleteById(temp.id());
 

@@ -4,6 +4,7 @@ import com.auth.api.framework.shared.validation.NoEmoji;
 import com.auth.api.core.access.application.dto.command.LinkCommand;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.util.Set;
@@ -28,6 +29,11 @@ public record LinkRequestValidator(
         @NoEmoji
         String description,
 
+        /** Uma palavra para lembrar o que é o app (ex.: Finance); opcional. */
+        @Size(max = 24, message = "Tag must have at most 24 characters")
+        @Pattern(regexp = "^[\\p{L}\\p{N}-]*$", message = "Tag must be a single word (letters, digits or hyphens)")
+        String tag,
+
         @NotNull(message = "Active is required")
         Boolean active,
 
@@ -38,6 +44,6 @@ public record LinkRequestValidator(
 ) {
 
     public LinkCommand toCommand() {
-        return new LinkCommand(name, url, description, active, roles, permissions);
+        return new LinkCommand(name, url, description, tag, active, roles, permissions);
     }
 }

@@ -18,6 +18,10 @@
         <meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
         <meta name="color-scheme" content="light dark">
         <meta name="supported-color-schemes" content="light dark">
+        <!-- Mesma fonte do site. Clientes sem fontes externas (ex.: Gmail) usam a reserva (Arial / Courier) -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600;700&amp;family=Geist+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
     </th:block>
 
     <style th:fragment="styles">
@@ -62,12 +66,12 @@
                         <a th:href="${appUrl}" style="text-decoration:none;">
                             <img th:src="${logoUrl}" th:alt="${appName}" width="144" height="28"
                                  style="display:block; width:144px; height:28px; border:0; outline:none;
-                                        font-family:Arial, Helvetica, sans-serif; font-size:22px; font-weight:700;
+                                        font-family:'Geist', Arial, Helvetica, sans-serif; font-size:22px; font-weight:700;
                                         color:#8F1D2C;">
                         </a>
                     </td>
                     <td valign="middle" align="right"
-                        style="font-family:Arial, Helvetica, sans-serif; font-size:11px; font-weight:700;
+                        style="font-family:'Geist', Arial, Helvetica, sans-serif; font-size:11px; font-weight:700;
                                letter-spacing:1px; text-transform:uppercase; color:#8F1D2C;"
                         th:text="${subtitle}">
                         Subtitle
@@ -85,7 +89,7 @@
                 <tr>
                     <td align="center" bgcolor="#8F1D2C" style="background-color:#8F1D2C; border-radius:10px;">
                         <a th:href="${href}" target="_blank"
-                           style="display:inline-block; padding:13px 24px; font-family:Arial, Helvetica, sans-serif;
+                           style="display:inline-block; padding:13px 24px; font-family:'Geist', Arial, Helvetica, sans-serif;
                                   font-size:14px; font-weight:700; line-height:1; color:#FFFDF8; text-decoration:none;
                                   border-radius:10px;"
                            th:text="${label}">Button</a>
@@ -98,7 +102,7 @@
     <!-- Footer -->
     <tr th:fragment="footer">
         <td class="px border" align="center"
-            style="border-top:1px solid #EADFCB; padding:28px 40px; font-family:Arial, Helvetica, sans-serif;">
+            style="border-top:1px solid #EADFCB; padding:28px 40px; font-family:'Geist', Arial, Helvetica, sans-serif;">
             <div class="text-muted" style="font-size:12px; line-height:1.6; color:#63544B;">
                 This is an automated email. Please do not reply.
             </div>

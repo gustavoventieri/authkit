@@ -34,9 +34,9 @@ class NoEmojiTest {
         assertEquals(1, validator.validate(new SignUpRequestValidator("Jane 😀", "jane@example.com", "Correct-Horse-1")).size());
         assertEquals(1, validator.validate(new SignInRequestValidator("jane@example.com", "Correct-Horse-1😀")).size());
         assertEquals(1, validator.validate(
-                new LinkRequestValidator("Links", "https://example.com", "Our tools 🚀", true, Set.of(), Set.of())).size());
+                new LinkRequestValidator("Links", "https://example.com", "Our tools 🚀", null, true, Set.of(), Set.of())).size());
         assertEquals(1, validator.validate(
-                new LinkRequestValidator("Links", "https://example.com", null, true, Set.of("USER😀"), Set.of())).size());
+                new LinkRequestValidator("Links", "https://example.com", null, null, true, Set.of("USER😀"), Set.of())).size());
     }
 
     @Test

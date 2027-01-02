@@ -12,6 +12,7 @@ public record LinkCommand(
         String name,
         String url,
         String description,
+        String tag,
         boolean active,
         Set<String> roles,
         Set<String> permissions
