@@ -177,6 +177,7 @@ All routes use the `/api/v1` context path.
 | `POST`   | `/auth/mfa/totp/verify`           | Validates the TOTP code and creates the session           | `mfaToken`         |
 | `POST`   | `/auth/mfa/recovery`              | Signs in with a recovery code                             | `mfaToken`         |
 | `GET`    | `/me`                             | Authenticated user: name, email, role and permissions     | JWT                |
+| `POST`   | `/me/password`                    | Changes your password (checks the current one; signs out every session) | JWT + CSRF |
 | `GET`    | `/hub`                            | Links the authenticated user can access                   | JWT                |
 | `POST`   | `/admin/users/{userId}/mfa/reset` | Resets MFA for users who lost their phone and codes       | JWT + ADMIN + CSRF |
 | `GET`    | `/admin/roles`                    | Lists roles                                               | JWT + ADMIN        |
