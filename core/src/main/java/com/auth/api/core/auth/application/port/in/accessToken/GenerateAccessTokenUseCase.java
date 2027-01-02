@@ -9,6 +9,7 @@ public interface GenerateAccessTokenUseCase {
      *                    serviços autorizem só com o token
      * @param sessionId   publicId do refresh token da sessão; vai na claim {@code sid} para que
      *                    revogar a sessão também invalide os access tokens emitidos para ela.
+     * @param passwordChangeRequired senha temporária: vai na claim {@code pwd_change} e limita o token
      */
-    String execute(String userId, String role, List<String> permissions, String sessionId);
+    String execute(String userId, String role, List<String> permissions, String sessionId, boolean passwordChangeRequired);
 }

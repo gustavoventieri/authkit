@@ -24,7 +24,7 @@ class JwtRs256Test {
 
     @Test
     void tokenSignedWithPrivateKeyIsValidatedByApiAndByConsumerUsingOnlyJwks() throws Exception {
-        String token = new JwtAccessTokenGenerator(props, keys).execute("user-1", "USER", List.of("arts", "financial"), "session-1");
+        String token = new JwtAccessTokenGenerator(props, keys).execute("user-1", "USER", List.of("arts", "financial"), "session-1", false);
 
         AccessTokenClaims claims = new JwtAccessTokenVerifier(props, keys).execute(token).orElseThrow();
         assertEquals("user-1", claims.userId());
@@ -32,6 +32,7 @@ class JwtRs256Test {
         assertEquals(List.of("arts", "financial"), claims.permissions());
         assertEquals("session-1", claims.sessionId());
         assertNotNull(claims.issuedAt());
+        assertFalse(claims.passwordChangeRequired());
 
         // Consumidor externo: só conhece o JWKS publicado.
         @SuppressWarnings("unchecked")
@@ -45,9 +46,16 @@ class JwtRs256Test {
     }
 
     @Test
+    void temporaryPasswordTravelsInThePwdChangeClaim() {
+        String token = new JwtAccessTokenGenerator(props, keys).execute("user-1", "USER", List.of(), "session-1", true);
+
+        assertTrue(new JwtAccessTokenVerifier(props, keys).execute(token).orElseThrow().passwordChangeRequired());
+    }
+
+    @Test
     void tokenFromAnotherKeyIsRejected() {
         JwtKeyProvider other = new JwtKeyProvider(props);
-        String forged = new JwtAccessTokenGenerator(props, other).execute("user-1", "USER", List.of(), "session-1");
+        String forged = new JwtAccessTokenGenerator(props, other).execute("user-1", "USER", List.of(), "session-1", false);
         assertTrue(new JwtAccessTokenVerifier(props, keys).execute(forged).isEmpty());
     }
 

@@ -22,7 +22,9 @@ public record UserDomain(
         LocalDateTime createdAt,
         LocalDateTime updatedAt,
         /** Versão para lock otimista (null = ainda não persistido). */
-        Long version
+        Long version,
+        /** Senha temporária (criada ou redefinida por um admin): precisa ser trocada antes de usar a conta. */
+        boolean mustChangePassword
 ) {
 
     public static UserDomain create(
@@ -44,6 +46,17 @@ public record UserDomain(
                 .mfaStatus(MfaStatus.PENDING)
                 .createdAt(now)
                 .updatedAt(now)
+                .build();
+    }
+
+    /**
+     * Conta criada por um admin: o e-mail já é confiável (veio do admin) e a senha é temporária,
+     * então a pessoa precisa trocá-la logo depois de configurar o MFA.
+     */
+    public static UserDomain createByAdmin(String name, String email, String hashedTemporaryPassword, RoleDomain role) {
+        return create(name, email, hashedTemporaryPassword, role).toBuilder()
+                .isVerified(true)
+                .mustChangePassword(true)
                 .build();
     }
 
@@ -83,8 +96,14 @@ public record UserDomain(
         return touch().role(newRole).build();
     }
 
+    /** Senha escolhida pela própria pessoa (troca ou redefinição): deixa de ser temporária. */
     public UserDomain updatePassword(String hashedPassword) {
-        return touch().password(hashedPassword).build();
+        return touch().password(hashedPassword).mustChangePassword(false).build();
+    }
+
+    /** Senha temporária definida por um admin: precisa ser trocada no próximo acesso. */
+    public UserDomain assignTemporaryPassword(String hashedTemporaryPassword) {
+        return touch().password(hashedTemporaryPassword).mustChangePassword(true).build();
     }
 
     private UserDomainBuilder touch() {

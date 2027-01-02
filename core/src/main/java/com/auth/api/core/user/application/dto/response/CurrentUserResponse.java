@@ -7,6 +7,7 @@ public record CurrentUserResponse(
         String name,
         String email,
         String role,
-        List<String> permissions
+        List<String> permissions,
+        boolean mustChangePassword
 ) {
 }

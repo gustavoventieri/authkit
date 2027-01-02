@@ -32,7 +32,8 @@ public class GetCurrentUserService implements GetCurrentUserUseCase {
                 user.name(),
                 user.email(),
                 user.role().name(),
-                permissionPersistencePort.findByUserId(user.id()).stream().map(PermissionDomain::name).toList()
+                permissionPersistencePort.findByUserId(user.id()).stream().map(PermissionDomain::name).toList(),
+                user.mustChangePassword()
         );
     }
 }

@@ -54,7 +54,7 @@ public class IssueAuthTokensService implements IssueAuthTokensUseCase {
         refreshTokenPersistencePort.save(session);
 
         String accessToken = generateAccessTokenUseCase.execute(user.id(), user.role().name(),
-                permissionNames(user.id()), session.publicId());
+                permissionNames(user.id()), session.publicId(), user.mustChangePassword());
 
         return new AuthResponse(accessToken, refreshToken);
     }

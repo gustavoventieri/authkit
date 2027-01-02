@@ -9,7 +9,9 @@ public record CurrentUserResponseDTO(
         String name,
         String email,
         String role,
-        List<String> permissions
+        List<String> permissions,
+        /** Senha temporária: o front leva a pessoa para a troca antes de qualquer outra tela. */
+        boolean mustChangePassword
 ) {
 
     public static CurrentUserResponseDTO from(CurrentUserResponse response) {
@@ -18,7 +20,8 @@ public record CurrentUserResponseDTO(
                 response.name(),
                 response.email(),
                 response.role(),
-                response.permissions()
+                response.permissions(),
+                response.mustChangePassword()
         );
     }
 }

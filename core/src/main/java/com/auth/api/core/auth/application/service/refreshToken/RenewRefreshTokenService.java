@@ -71,7 +71,7 @@ public class RenewRefreshTokenService implements RenewRefreshTokenUseCase {
         }
 
         String accessToken = generateAccessTokenUseCase.execute(userDomain.id(), userDomain.role().name(),
-                permissionNames(userDomain.id()), storedToken.publicId());
+                permissionNames(userDomain.id()), storedToken.publicId(), userDomain.mustChangePassword());
 
         return new AuthResponse(accessToken, refreshToken);
     }

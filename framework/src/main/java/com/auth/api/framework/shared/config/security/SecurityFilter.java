@@ -22,10 +22,14 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Optional;
 
 @Slf4j
 @Component
 public class SecurityFilter extends OncePerRequestFilter {
+
+    /** O front reconhece essa mensagem e leva a pessoa para a troca de senha. */
+    public static final String PASSWORD_CHANGE_REQUIRED = "Password change required";
 
     private final AuthenticateAccessTokenUseCase authenticateAccessTokenUseCase;
     private final GlobalExceptionHandler errorWriter;
@@ -41,9 +45,10 @@ public class SecurityFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response, @NonNull FilterChain filterChain) throws ServletException, IOException {
         // Token inválido ou revogado segue sem autenticação: o entry point responde 401
+        Optional<AccessTokenClaims> claims;
         try {
-            authenticateAccessTokenUseCase.execute(getAccessToken(request))
-                    .ifPresent(SecurityFilter::authenticate);
+            claims = authenticateAccessTokenUseCase.execute(getAccessToken(request));
+            claims.ifPresent(SecurityFilter::authenticate);
         } catch (ServiceUnavailableException ex) {
             // Fail-closed: sem conseguir consultar a blacklist, a requisição não passa
             log.error("Access token blacklist unavailable on {}", request.getRequestURI(), ex);
@@ -53,6 +58,14 @@ public class SecurityFilter extends OncePerRequestFilter {
                     "Service temporarily unavailable. Try again later",
                     request.getRequestURI()
             );
+            return;
+        }
+
+        // Senha temporária: até ser trocada, só /me e a troca de senha respondem
+        String path = request.getRequestURI().substring(request.getContextPath().length());
+        if (claims.map(AccessTokenClaims::passwordChangeRequired).orElse(false)
+                && !SecurityEndpoints.isAllowedDuringPasswordChange(request.getMethod(), path)) {
+            errorWriter.writeError(response, HttpStatus.FORBIDDEN, PASSWORD_CHANGE_REQUIRED, request.getRequestURI());
             return;
         }
 
