@@ -7,10 +7,12 @@ public record HubLinkResponseDTO(
         Long id,
         String name,
         String url,
-        String description
+        String description,
+        /** Uma palavra para lembrar o que é o app; pode ser nula. */
+        String tag
 ) {
 
     public static HubLinkResponseDTO from(LinkDomain link) {
-        return new HubLinkResponseDTO(link.id(), link.name(), link.url(), link.description());
+        return new HubLinkResponseDTO(link.id(), link.name(), link.url(), link.description(), link.tag());
     }
 }

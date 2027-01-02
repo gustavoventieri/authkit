@@ -23,6 +23,7 @@ public class CreateLinkService implements CreateLinkUseCase {
                 command.name(),
                 command.url(),
                 command.description(),
+                command.tag(),
                 command.active(),
                 linkTargetsResolver.roles(command.roles()),
                 linkTargetsResolver.permissions(command.permissions())

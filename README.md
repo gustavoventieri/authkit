@@ -194,7 +194,7 @@ All routes use the `/api/v1` context path.
 | `POST`   | `/admin/users/{userId}/permissions` | Grants a permission to a user                           | JWT + ADMIN + CSRF |
 | `DELETE` | `/admin/users/{userId}/permissions/{permission}` | Revokes a permission from a user           | JWT + ADMIN + CSRF |
 | `GET`    | `/admin/links`                    | Lists every link, with its roles and permissions          | JWT + ADMIN        |
-| `POST`   | `/admin/links`                    | Creates a link                                            | JWT + ADMIN + CSRF |
+| `POST`   | `/admin/links`                    | Creates a link (optional one-word `tag`, e.g. `Finance`)                                            | JWT + ADMIN + CSRF |
 | `PUT`    | `/admin/links/{linkId}`           | Updates a link                                            | JWT + ADMIN + CSRF |
 | `DELETE` | `/admin/links/{linkId}`           | Deletes a link                                            | JWT + ADMIN + CSRF |
 | `POST`   | `/sessions/refresh`               | Issues a new access token from the refresh token          | Public*            |

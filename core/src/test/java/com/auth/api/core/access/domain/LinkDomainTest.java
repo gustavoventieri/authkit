@@ -34,12 +34,23 @@ class LinkDomainTest {
 
     @Test
     void blankDescriptionBecomesNullAndNameIsRequired() {
-        assertNull(LinkDomain.create("Arts", "https://arts.com", "  ", true, Set.of(), Set.of()).description());
+        assertNull(LinkDomain.create("Arts", "https://arts.com", "  ", null, true, Set.of(), Set.of()).description());
         assertThrows(BusinessException.class,
-                () -> LinkDomain.create(" ", "https://arts.com", null, true, Set.of(), Set.of()));
+                () -> LinkDomain.create(" ", "https://arts.com", null, null, true, Set.of(), Set.of()));
+    }
+
+    @Test
+    void tagIsOneOptionalWord() {
+        assertEquals("Finance", LinkDomain.create("Arts", "https://arts.com", null, "  Finance ", true, Set.of(), Set.of()).tag());
+        assertEquals("Café-2", LinkDomain.create("Arts", "https://arts.com", null, "Café-2", true, Set.of(), Set.of()).tag());
+        assertNull(LinkDomain.create("Arts", "https://arts.com", null, " ", true, Set.of(), Set.of()).tag());
+        assertThrows(BusinessException.class,
+                () -> LinkDomain.create("Arts", "https://arts.com", null, "two words", true, Set.of(), Set.of()));
+        assertThrows(BusinessException.class,
+                () -> LinkDomain.create("Arts", "https://arts.com", null, "a".repeat(25), true, Set.of(), Set.of()));
     }
 
     private static LinkDomain create(String url) {
-        return LinkDomain.create("Link", url, null, true, Set.of(), Set.of("arts"));
+        return LinkDomain.create("Link", url, null, null, true, Set.of(), Set.of("arts"));
     }
 }

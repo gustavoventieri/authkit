@@ -39,7 +39,7 @@ class LinkServicesTest {
     @Test
     void createNormalizesRoleAndPermissionNames() {
         LinkDomain link = new CreateLinkService(links, resolver).execute("admin", new LinkCommand(
-                "Portal", "https://portal.com", null, true, Set.of("user"), Set.of("Financial")));
+                "Portal", "https://portal.com", null, null, true, Set.of("user"), Set.of("Financial")));
 
         assertEquals(Set.of("USER"), link.roles());
         assertEquals(Set.of("financial"), link.permissions());
@@ -52,20 +52,20 @@ class LinkServicesTest {
         CreateLinkService service = new CreateLinkService(links, resolver);
 
         assertThrows(NotFoundException.class, () -> service.execute("admin",
-                new LinkCommand("X", "https://x.com", null, true, Set.of("ghost"), Set.of())));
+                new LinkCommand("X", "https://x.com", null, null, true, Set.of("ghost"), Set.of())));
         assertThrows(NotFoundException.class, () -> service.execute("admin",
-                new LinkCommand("X", "https://x.com", null, true, Set.of(), Set.of("ghost"))));
+                new LinkCommand("X", "https://x.com", null, null, true, Set.of(), Set.of("ghost"))));
         verify(links, never()).save(any());
     }
 
     @Test
     void updateKeepsIdAndCreationDate() {
-        LinkDomain current = LinkDomain.create("Old", "https://old.com", null, true, Set.of(), Set.of())
+        LinkDomain current = LinkDomain.create("Old", "https://old.com", null, null, true, Set.of(), Set.of())
                 .toBuilder().id(5L).build();
         when(links.findById(5L)).thenReturn(Optional.of(current));
 
         LinkDomain updated = new UpdateLinkService(links, resolver).execute("admin", 5L, new LinkCommand(
-                "New", "https://new.com", "desc", false, Set.of(), Set.of("financial")));
+                "New", "https://new.com", "desc", null, false, Set.of(), Set.of("financial")));
 
         assertEquals(5L, updated.id());
         assertEquals(current.createdAt(), updated.createdAt());

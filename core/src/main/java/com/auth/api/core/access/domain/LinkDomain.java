@@ -8,6 +8,7 @@ import java.net.URISyntaxException;
 import java.time.LocalDateTime;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * Link do hub.
@@ -15,6 +16,7 @@ import java.util.Set;
  * @param roles       nomes das roles que veem o link (ex.: USER = todos os usuários)
  * @param permissions nomes das permissions que veem o link (ex.: financial)
  * @param active      link desativado não aparece no hub para ninguém
+ * @param tag         uma palavra que ajuda a lembrar o que é o app (ex.: Finance); opcional
  */
 @Builder(toBuilder = true)
 public record LinkDomain(
@@ -22,12 +24,16 @@ public record LinkDomain(
         String name,
         String url,
         String description,
+        String tag,
         boolean active,
         Set<String> roles,
         Set<String> permissions,
         LocalDateTime createdAt,
         LocalDateTime updatedAt
 ) {
+    /** Uma palavra só: letras (com acento), números ou hífen, até 24 caracteres. */
+    private static final Pattern TAG_PATTERN = Pattern.compile("^[\\p{L}\\p{N}-]{1,24}$");
+
 
     public LinkDomain {
         roles = roles == null ? Set.of() : Set.copyOf(roles);
@@ -38,25 +44,35 @@ public record LinkDomain(
             String name,
             String url,
             String description,
+            String tag,
             boolean active,
             Set<String> roles,
             Set<String> permissions
     ) {
         LocalDateTime now = LocalDateTime.now();
         return new LinkDomain(null, requireName(name), requireSafeUrl(url), blankToNull(description),
-                active, roles, permissions, now, now);
+                normalizeTag(tag), active, roles, permissions, now, now);
     }
 
     public LinkDomain update(
             String name,
             String url,
             String description,
+            String tag,
             boolean active,
             Set<String> roles,
             Set<String> permissions
     ) {
         return new LinkDomain(id, requireName(name), requireSafeUrl(url), blankToNull(description),
-                active, roles, permissions, createdAt, LocalDateTime.now());
+                normalizeTag(tag), active, roles, permissions, createdAt, LocalDateTime.now());
+    }
+
+    static String normalizeTag(String tag) {
+        String value = blankToNull(tag);
+        if (value != null && !TAG_PATTERN.matcher(value).matches()) {
+            throw new BusinessException("Link tag must be a single word (letters, digits or hyphens), up to 24 characters");
+        }
+        return value;
     }
 
     private static String requireName(String name) {

@@ -20,6 +20,7 @@ public final class LinkCast {
                 entity.getName(),
                 entity.getUrl(),
                 entity.getDescription(),
+                entity.getTag(),
                 entity.isActive(),
                 entity.getRoles().stream().map(RoleEntity::getName).collect(Collectors.toSet()),
                 entity.getPermissions().stream().map(PermissionEntity::getName).collect(Collectors.toSet()),
@@ -34,6 +35,7 @@ public final class LinkCast {
                 .name(domain.name())
                 .url(domain.url())
                 .description(domain.description())
+                .tag(domain.tag())
                 .active(domain.active())
                 .roles(new HashSet<>(roles))
                 .permissions(new HashSet<>(permissions))

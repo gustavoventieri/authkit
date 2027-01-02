@@ -27,6 +27,7 @@ public class UpdateLinkService implements UpdateLinkUseCase {
                 command.name(),
                 command.url(),
                 command.description(),
+                command.tag(),
                 command.active(),
                 linkTargetsResolver.roles(command.roles()),
                 linkTargetsResolver.permissions(command.permissions())
