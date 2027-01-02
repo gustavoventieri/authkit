@@ -1,6 +1,23 @@
 package com.auth.api.framework.user.adapter.port.in.web;
 
 import com.auth.api.core.access.domain.RoleDomain;
+import com.auth.api.core.auth.application.port.in.password.AdminResetPasswordUseCase;
+import com.auth.api.core.user.application.port.in.CreateUserByAdminUseCase;
+import com.auth.api.framework.shared.handler.dto.ErrorResponse;
+import com.auth.api.framework.user.adapter.dto.CreateUserRequestValidator;
+import com.auth.api.framework.user.adapter.dto.response.CreatedUserResponseDTO;
+import com.auth.api.framework.user.adapter.dto.response.TemporaryPasswordResponseDTO;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import jakarta.validation.Valid;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import com.auth.api.core.shared.exception.BusinessException;
 import com.auth.api.core.user.application.dto.UserPage;
 import com.auth.api.core.user.application.port.in.ListUsersUseCase;
@@ -29,9 +46,77 @@ public class AdminUserController {
     private static final int MAX_SEARCH_LENGTH = 255;
 
     private final ListUsersUseCase listUsersUseCase;
+    private final CreateUserByAdminUseCase createUserByAdminUseCase;
+    private final AdminResetPasswordUseCase adminResetPasswordUseCase;
 
-    public AdminUserController(ListUsersUseCase listUsersUseCase) {
+    public AdminUserController(
+            ListUsersUseCase listUsersUseCase,
+            CreateUserByAdminUseCase createUserByAdminUseCase,
+            AdminResetPasswordUseCase adminResetPasswordUseCase
+    ) {
         this.listUsersUseCase = listUsersUseCase;
+        this.createUserByAdminUseCase = createUserByAdminUseCase;
+        this.adminResetPasswordUseCase = adminResetPasswordUseCase;
+    }
+
+    @PostMapping
+    @RequiredRole(RoleDomain.ADMIN)
+    @Operation(
+            summary = "Create a user (admin)",
+            description = "Replaces the public sign up. The account is verified and gets a random temporary password, "
+                    + "returned only in this response. On the first sign in the user sets up MFA and then must change it."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "User created"),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Invalid data, email already registered or role not found",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class))
+            )
+    })
+    public ResponseEntity<ControllerResponseDTO<CreatedUserResponseDTO>> create(
+            @Valid @RequestBody CreateUserRequestValidator request,
+            Authentication authentication
+    ) {
+        CreatedUserResponseDTO body = CreatedUserResponseDTO.from(
+                createUserByAdminUseCase.execute(authentication.getName(), request.name(), request.email(), request.role())
+        );
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .cacheControl(CacheControl.noStore())
+                .body(new ControllerResponseDTO<>("User created. Share the temporary password with them", body));
+    }
+
+    @PostMapping("/{userId}/password/reset")
+    @RequiredRole(RoleDomain.ADMIN)
+    @Operation(
+            summary = "Reset a user's password (admin)",
+            description = "Sets a random temporary password, signs the user out everywhere and requires a password "
+                    + "change on the next sign in. MFA is kept. Admins can't reset their own password."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Password reset"),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Tried to reset your own password",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "User not found",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class))
+            )
+    })
+    public ResponseEntity<ControllerResponseDTO<TemporaryPasswordResponseDTO>> resetPassword(
+            @PathVariable String userId,
+            Authentication authentication
+    ) {
+        String temporaryPassword = adminResetPasswordUseCase.execute(authentication.getName(), userId);
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(new ControllerResponseDTO<>(
+                        "Password reset. Share the temporary password with them",
+                        new TemporaryPasswordResponseDTO(temporaryPassword)
+                ));
     }
 
     @GetMapping

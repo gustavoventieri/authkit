@@ -72,6 +72,8 @@ server:
 
 app:
   email:
+    # Endereço do front (ex.: https://olimpo.example.com): logo dos e-mails (/email/olimpo-logo.png) e botões "Sign in"
+    frontend-url: ${APP_FRONTEND_URL}
     # smtp ou resend: cada um só lê as próprias variáveis abaixo
     provider: ${EMAIL_PROVIDER}
     smtp:

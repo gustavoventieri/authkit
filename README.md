@@ -41,7 +41,7 @@ It is the back-end of **Olimpo**, a single access point to the platforms a compa
 
 ## About the project
 
-**Olimpo Back** implements a complete authentication flow with **short-lived JWT access tokens + refresh token sessions**, sign-up with **email verification via OTP code**, mandatory **TOTP MFA**, session control (list and revoke sessions, with immediate access token revocation through a **Redis blacklist**) and a **hub** that shows each user the links they can access, combining **dynamic roles (RBAC)**, **permissions** and **attribute rules (ABAC)**.
+**Olimpo Back** implements a complete authentication flow with **short-lived JWT access tokens + refresh token sessions**, **admin-created accounts** with a temporary password changed on first sign in, mandatory **TOTP MFA**, session control (list and revoke sessions, with immediate access token revocation through a **Redis blacklist**) and a **hub** that shows each user the links they can access, combining **dynamic roles (RBAC)**, **permissions** and **attribute rules (ABAC)**.
 
 The goal is not just to "make login work", but to show how to organize a real-world API:
 
@@ -100,7 +100,8 @@ This separation ensures that authentication rules (e.g. "an expired refresh toke
 
 ## Features
 
-- **Sign up** with password hashing (BCrypt) and an **OTP code** sent by email for account verification.
+- **Admin-created accounts** (public sign up is disabled): the admin gets a random temporary password to share, and the user must change it right after setting up MFA. Until then the access token carries a `pwd_change` claim and only `GET /me` and `POST /me/password` answer (403 `Password change required` elsewhere).
+- Passwords hashed with BCrypt. Public sign up with an email OTP code is still in the code, commented out, in case it's needed again.
 - **Email verification** with the OTP code, activating the account and unlocking the mandatory MFA setup.
 - **Mandatory TOTP MFA** (Google Authenticator, Microsoft Authenticator, Authy...): two-step login, QR code to link the app, single-use recovery codes, replay protection and lockout after a configurable number of wrong codes (`MFA_CHALLENGE_MAX_ATTEMPTS`).
 - **MFA reset by an admin** for users who lost both their phone and recovery codes, with auditing, session revocation and an email notice.
@@ -165,9 +166,6 @@ All routes use the `/api/v1` context path.
 
 | Method   | Route                             | Description                                               | Authentication     |
 |----------|-----------------------------------|-----------------------------------------------------------|:------------------:|
-| `POST`   | `/auth/sign-up`                   | Creates a user and sends an OTP code by email             | Public             |
-| `POST`   | `/auth/verify-email`              | Verifies the OTP code and returns the MFA setup challenge | Public             |
-| `POST`   | `/auth/verify-email/resend`       | Sends a new verification code to an unverified account    | Public             |
 | `POST`   | `/auth/sign-in`                   | Validates the password and returns an MFA challenge (`mfaToken`) | Public      |
 | `POST`   | `/auth/password/forgot`           | Sends a password reset code by email                      | Public             |
 | `POST`   | `/auth/password/verify`           | Checks whether a password reset code is valid             | Public             |
@@ -180,6 +178,8 @@ All routes use the `/api/v1` context path.
 | `POST`   | `/me/password`                    | Changes your password (checks the current one; signs out every session) | JWT + CSRF |
 | `GET`    | `/hub`                            | Links the authenticated user can access                   | JWT                |
 | `GET`    | `/admin/users`                    | Lists users, newest first (`search` by name or email, `page` from 0, `size` up to 100) | JWT + ADMIN |
+| `POST`   | `/admin/users`                    | Creates a verified user with a random temporary password (returned once) | JWT + ADMIN + CSRF |
+| `POST`   | `/admin/users/{userId}/password/reset` | Sets a new temporary password and signs the user out everywhere (not your own) | JWT + ADMIN + CSRF |
 | `POST`   | `/admin/users/{userId}/mfa/reset` | Resets MFA for users who lost their phone and codes       | JWT + ADMIN + CSRF |
 | `GET`    | `/admin/roles`                    | Lists roles                                               | JWT + ADMIN        |
 | `POST`   | `/admin/roles`                    | Creates a role                                            | JWT + ADMIN + CSRF |
@@ -208,7 +208,7 @@ All routes use the `/api/v1` context path.
 
 Roles, permissions and links live in the database and are managed by admins through `/admin/...`.
 
-- **Role** — every user has exactly one (`ADMIN`, `USER` or any role an admin creates). `ADMIN` and `USER` are system roles: they cannot be renamed or deleted, `ADMIN` can access everything and `USER` is given on sign-up. Names are stored in upper case.
+- **Role** — every user has exactly one (`ADMIN`, `USER` or any role an admin creates). `ADMIN` and `USER` are system roles: they cannot be renamed or deleted, `ADMIN` can access everything and `USER` is the default for new accounts. Names are stored in upper case.
 - **Permission** — a user can have many (e.g. `arts`, `financial`). Names are stored in lower case.
 - **Link** — a name, an `http`/`https` URL, a description, an `active` flag and two optional lists: the **roles** and the **permissions** that can see it.
 
@@ -243,7 +243,7 @@ A link without roles and permissions is shown only to admins. New attributes (ne
 - **Opaque refresh token**, randomly generated and stored **only as a hash** (never in plain text) — the same pattern is applied to the email verification OTP code.
 - **Mandatory TOTP MFA** (RFC 6238): secret encrypted with **AES-256-GCM** (`MFA_ENCRYPTION_KEY`), single-use login challenge with a configurable expiration and attempt limit, code reuse blocking, and recovery codes stored only as hashes.
 - **BCrypt** password hashing with a *strength* configurable through an environment variable.
-- **Password policy** on sign-up and password reset: 8 to 72 characters (and at most 72 bytes, the BCrypt limit) with an uppercase letter, a lowercase letter, a number and a special character.
+- **Password policy** on password change and reset (temporary passwords are generated to match it): 8 to 72 characters (and at most 72 bytes, the BCrypt limit) with an uppercase letter, a lowercase letter, a number and a special character.
 - **`httpOnly` + `secure` + `SameSite=Strict` cookies** for access and refresh tokens, mitigating XSS and CSRF in token delivery.
 - **CSRF protection** in SPA mode (`csrf.spa()`): `XSRF-TOKEN` cookie + `X-XSRF-TOKEN` header, with exceptions only for the public authentication endpoints.
 - **Optimistic locking** (`@Version`) on users, MFA challenges, TOTP secrets and recovery codes: concurrent requests cannot reuse the same challenge/code or overwrite each other's changes (409).
@@ -290,6 +290,7 @@ Every value comes from environment variables (or `framework/env.properties`, imp
 | `APP_NAME` | Application name (API docs, emails) |
 | `APP_PORT` | HTTP port |
 | `CORS_ALLOWED_ORIGINS` | Comma-separated front-end origins allowed to call the API with cookies (e.g. `http://localhost:3000`) |
+| `APP_FRONTEND_URL` | Front-end address (e.g. `https://olimpo.example.com`). Emails load the logo from `/email/olimpo-logo.png` there and link to its sign-in page |
 | `COOKIE_DOMAIN` | Domain of the session and `XSRF-TOKEN` cookies. Empty = API host only; with `app.example.com` + `api.example.com` use `example.com` |
 | `EDGE_AUTH_SECRET` | Secret Cloudflare sends in the `X-Edge-Auth` header (Transform Rule). When it matches, the client IP comes from `CF-Connecting-IP`. Empty = off, the IP comes from the connection |
 | `APP_PROFILE` | Spring profile: `development` or `production` |

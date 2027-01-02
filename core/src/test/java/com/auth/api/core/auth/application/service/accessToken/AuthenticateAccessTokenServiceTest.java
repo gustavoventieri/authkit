@@ -17,7 +17,7 @@ import static org.mockito.Mockito.*;
 class AuthenticateAccessTokenServiceTest {
 
     private final AccessTokenClaims claims =
-            new AccessTokenClaims("user-1", "USER", java.util.List.of(), "session-1", Instant.parse("2026-01-01T00:00:00Z"));
+            new AccessTokenClaims("user-1", "USER", java.util.List.of(), "session-1", Instant.parse("2026-01-01T00:00:00Z"), false);
 
     private VerifyAccessTokenUseCase verifier;
     private AccessTokenBlacklistPort blacklist;

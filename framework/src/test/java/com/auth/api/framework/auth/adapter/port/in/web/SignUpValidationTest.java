@@ -1,6 +1,7 @@
 package com.auth.api.framework.auth.adapter.port.in.web;
 
 import com.auth.api.framework.support.TestcontainersConfiguration;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -16,6 +17,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = "BLACK_LIST_ENABLED=false")
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
+@Disabled("Public sign up is disabled: accounts are created by an admin (POST /admin/users)")
 class SignUpValidationTest {
 
     @Autowired

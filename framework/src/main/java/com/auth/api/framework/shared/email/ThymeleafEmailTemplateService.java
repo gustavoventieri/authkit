@@ -20,14 +20,17 @@ public class ThymeleafEmailTemplateService
     private final String appName;
     private final String emailCodeExpiration;
     private final String mfaChallengeExpiration;
+    private final String appUrl;
 
     public ThymeleafEmailTemplateService(
             TemplateEngine templateEngine,
             @Value("${spring.application.name}") String appName,
+            @Value("${app.email.frontend-url}") String frontendUrl,
             TokenPolicy tokenPolicy
     ) {
         this.templateEngine = templateEngine;
         this.appName = appName;
+        this.appUrl = frontendUrl.replaceAll("/+$", "");
         this.emailCodeExpiration = humanize(tokenPolicy.emailCodeTtl());
         this.mfaChallengeExpiration = humanize(tokenPolicy.mfaChallengeTtl());
     }
@@ -39,6 +42,11 @@ public class ThymeleafEmailTemplateService
     private Context newContext() {
         Context context = new Context();
         context.setVariable("appName", appName);
+        // Logo em PNG (Gmail e Outlook não mostram SVG), servida pelo próprio front
+        context.setVariable("appUrl", appUrl);
+        context.setVariable("logoUrl", appUrl + "/email/olimpo-logo.png");
+        context.setVariable("signInUrl", appUrl + "/sign-in");
+        context.setVariable("forgotPasswordUrl", appUrl + "/forgot-password");
         context.setVariable("emailCodeExpiration", emailCodeExpiration);
         context.setVariable("mfaChallengeExpiration", mfaChallengeExpiration);
         return context;
@@ -153,22 +161,9 @@ public class ThymeleafEmailTemplateService
     }
 
     @Override
-    public String buildAccountCreatedEmail(
-            String name,
-            String otpCode
-    ) {
-
+    public String buildAccountCreatedEmail(String name) {
         Context context = newContext();
-
-        context.setVariable(
-                "name",
-                name
-        );
-
-        context.setVariable(
-                "otpCode",
-                otpCode
-        );
+        context.setVariable("name", name);
 
 
 

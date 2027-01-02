@@ -3,6 +3,7 @@ package com.auth.api.framework.auth.config.bean;
 import com.auth.api.core.auth.application.port.in.password.ChangePasswordUseCase;
 import com.auth.api.core.auth.application.port.in.password.ComparePasswordUseCase;
 import com.auth.api.core.auth.application.port.in.password.HashPasswordUseCase;
+import com.auth.api.core.auth.application.port.in.sign.IssueAuthTokensUseCase;
 import com.auth.api.core.auth.application.port.out.AccessTokenBlacklistPort;
 import com.auth.api.core.auth.application.port.out.RefreshTokenPersistencePort;
 import com.auth.api.core.auth.application.service.password.change.ChangePasswordService;
@@ -25,7 +26,8 @@ public class ChangePasswordBeanConfig {
             RefreshTokenPersistencePort refreshTokenPersistencePort,
             AccessTokenBlacklistPort accessTokenBlacklistPort,
             EmailPort emailPort,
-            EmailTemplateUseCase emailTemplateUseCase
+            EmailTemplateUseCase emailTemplateUseCase,
+            IssueAuthTokensUseCase issueAuthTokensUseCase
     ) {
         return new ChangePasswordService(
                 userAuthenticationPersistencePort,
@@ -35,7 +37,8 @@ public class ChangePasswordBeanConfig {
                 refreshTokenPersistencePort,
                 accessTokenBlacklistPort,
                 emailPort,
-                emailTemplateUseCase
+                emailTemplateUseCase,
+                issueAuthTokensUseCase
         );
     }
 }

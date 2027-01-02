@@ -21,6 +21,7 @@ public class UserCast {
                 .createdAt(userDomain.createdAt())
                 .updatedAt(userDomain.updatedAt())
                 .version(userDomain.version())
+                .mustChangePassword(userDomain.mustChangePassword())
                 .build();
     }
 
@@ -36,7 +37,8 @@ public class UserCast {
                 entity.getMfaStatus() != null ? entity.getMfaStatus() : MfaStatus.PENDING,
                 entity.getCreatedAt(),
                 entity.getUpdatedAt(),
-                entity.getVersion()
+                entity.getVersion(),
+                entity.isMustChangePassword()
         );
     }
 }

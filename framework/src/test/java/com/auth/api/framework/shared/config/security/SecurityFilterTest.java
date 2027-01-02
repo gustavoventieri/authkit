@@ -44,7 +44,7 @@ class SecurityFilterTest {
     @Test
     void validTokenAuthenticatesTheRequest() throws Exception {
         when(authenticate.execute("token")).thenReturn(Optional.of(
-                new AccessTokenClaims("user-1", "ADMIN", java.util.List.of("arts"), "session-1", Instant.now())
+                new AccessTokenClaims("user-1", "ADMIN", java.util.List.of("arts"), "session-1", Instant.now(), false)
         ));
         MockFilterChain chain = new MockFilterChain();
 

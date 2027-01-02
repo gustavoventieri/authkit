@@ -58,4 +58,9 @@
         @Version
         @ColumnDefault("0")
         private Long version;
+
+        // Senha temporária (definida por um admin): a API bloqueia quase tudo até ela ser trocada
+        @ColumnDefault("false")
+        @Column(name = "must_change_password", nullable = false)
+        private boolean mustChangePassword;
     }

@@ -13,6 +13,7 @@ public record AdminUserResponseDTO(
         boolean verified,
         boolean active,
         String mfaStatus,
+        boolean mustChangePassword,
         LocalDateTime createdAt
 ) {
 
@@ -25,6 +26,7 @@ public record AdminUserResponseDTO(
                 user.isVerified(),
                 user.isActive(),
                 user.mfaStatus().name(),
+                user.mustChangePassword(),
                 user.createdAt()
         );
     }

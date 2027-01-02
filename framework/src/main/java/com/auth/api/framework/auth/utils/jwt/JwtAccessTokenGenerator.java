@@ -24,7 +24,7 @@ public class JwtAccessTokenGenerator implements GenerateAccessTokenUseCase {
     }
 
     @Override
-    public String execute(String userId, String role, List<String> permissions, String sessionId) {
+    public String execute(String userId, String role, List<String> permissions, String sessionId, boolean passwordChangeRequired) {
 
         Instant now = Instant.now();
 
@@ -35,6 +35,7 @@ public class JwtAccessTokenGenerator implements GenerateAccessTokenUseCase {
                 .withClaim("role", role)
                 .withClaim("permissions", permissions)
                 .withClaim("sid", sessionId)
+                .withClaim("pwd_change", passwordChangeRequired)
                 .withIssuedAt(Date.from(now))
                 .withExpiresAt(Date.from(now.plus(properties.expiration())))
                 .sign(algorithm);

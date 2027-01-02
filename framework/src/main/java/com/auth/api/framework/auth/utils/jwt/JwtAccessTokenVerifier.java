@@ -53,7 +53,10 @@ public class JwtAccessTokenVerifier implements VerifyAccessTokenUseCase {
             return Optional.empty();
         }
 
-        return Optional.of(new AccessTokenClaims(jwt.getSubject(), role, List.copyOf(permissions), sessionId, issuedAt));
+        // Tokens emitidos antes dessa claim existir não a têm: valem como senha já trocada
+        boolean passwordChangeRequired = Boolean.TRUE.equals(jwt.getClaim("pwd_change").asBoolean());
+        return Optional.of(new AccessTokenClaims(
+                jwt.getSubject(), role, List.copyOf(permissions), sessionId, issuedAt, passwordChangeRequired));
     }
 
     private static boolean isBlank(String value) {

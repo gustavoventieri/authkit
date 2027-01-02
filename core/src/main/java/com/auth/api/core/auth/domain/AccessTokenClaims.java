@@ -11,12 +11,15 @@ import java.util.List;
  * @param permissions claim {@code permissions}: nomes das permissions do usuário
  * @param sessionId claim {@code sid}: publicId do refresh token da sessão
  * @param issuedAt  claim {@code iat}
+ * @param passwordChangeRequired claim {@code pwd_change}: a senha é temporária e precisa ser trocada;
+ *                               enquanto isso, o token só vale para ver o próprio usuário e trocar a senha
  */
 public record AccessTokenClaims(
         String userId,
         String role,
         List<String> permissions,
         String sessionId,
-        Instant issuedAt
+        Instant issuedAt,
+        boolean passwordChangeRequired
 ) {
 }

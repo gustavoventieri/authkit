@@ -52,7 +52,7 @@ class RenewRefreshTokenServiceTest {
                 new PermissionDomain(1L, "arts"),
                 new PermissionDomain(2L, "financial")
         ));
-        when(generateAccessToken.execute(USER_ID, "USER", List.of("arts", "financial"), SESSION_ID)).thenReturn("access");
+        when(generateAccessToken.execute(USER_ID, "USER", List.of("arts", "financial"), SESSION_ID, false)).thenReturn("access");
 
         AuthResponse response = service.execute("raw");
 
