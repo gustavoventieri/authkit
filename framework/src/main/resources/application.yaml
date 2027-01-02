@@ -104,6 +104,10 @@ app:
     cookies:
       # Vazio = só o host da API; com front e API em subdomínios use o domínio pai (ex.: example.com)
       domain: ${COOKIE_DOMAIN}
+    edge:
+      # Segredo que a Cloudflare envia no header X-Edge-Auth (Transform Rule). Com ele, o IP real vem do
+      # CF-Connecting-IP; vazio = desligado (sem Cloudflare na frente). Gere com: openssl rand -hex 32
+      auth-secret: ${EDGE_AUTH_SECRET}
     tokens:
       # Formato Duration do Spring: 30d, 5m, 10m...
       session-expiration: ${SESSION_EXPIRATION_TIME}

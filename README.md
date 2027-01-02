@@ -291,6 +291,7 @@ Every value comes from environment variables (or `framework/env.properties`, imp
 | `APP_PORT` | HTTP port |
 | `CORS_ALLOWED_ORIGINS` | Comma-separated front-end origins allowed to call the API with cookies (e.g. `http://localhost:3000`) |
 | `COOKIE_DOMAIN` | Domain of the session and `XSRF-TOKEN` cookies. Empty = API host only; with `app.example.com` + `api.example.com` use `example.com` |
+| `EDGE_AUTH_SECRET` | Secret Cloudflare sends in the `X-Edge-Auth` header (Transform Rule). When it matches, the client IP comes from `CF-Connecting-IP`. Empty = off, the IP comes from the connection |
 | `APP_PROFILE` | Spring profile: `development` or `production` |
 | `APP_CONTACT_NAME`, `APP_CONTACT_EMAIL`, `APP_CONTACT_URL`, `APP_REPOSITORY_URL` | Contact and repository shown in the API docs |
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` | PostgreSQL connection |
