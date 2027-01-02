@@ -155,12 +155,19 @@ class AdminManagedAccountsTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.mustChangePassword").value(true));
 
-        mockMvc.perform(post("/me/password").cookie(token).with(csrf())
+        // Senha temporária trocada: em vez de mandar entrar de novo, a API já abre uma sessão nova, sem restrição
+        var result = mockMvc.perform(post("/me/password").cookie(token).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"currentPassword\":\"Temp-Pass-123\",\"newPassword\":\"My-Own-Pass-456\"}"))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andReturn();
 
         assertThat(users.findById(userId).orElseThrow().isMustChangePassword()).isFalse();
+        Cookie newAccess = result.getResponse().getCookie(AuthCookieWriter.ACCESS_TOKEN_NAME);
+        assertThat(newAccess).isNotNull();
+        assertThat(newAccess.getValue()).isNotBlank();
+        assertThat(refreshTokens.findActiveByUserId(userId)).hasSize(1);
+        mockMvc.perform(get("/hub").cookie(newAccess)).andExpect(status().isOk());
     }
 
     @Test
