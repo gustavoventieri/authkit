@@ -3,6 +3,8 @@ package com.auth.api.framework.user.config.bean;
 import com.auth.api.core.access.application.port.out.RolePersistencePort;
 import com.auth.api.core.auth.application.port.in.password.GenerateTemporaryPasswordUseCase;
 import com.auth.api.core.auth.application.port.in.password.HashPasswordUseCase;
+import com.auth.api.core.shared.email.EmailPort;
+import com.auth.api.core.shared.email.EmailTemplateUseCase;
 import com.auth.api.core.shared.transaction.TransactionManager;
 import com.auth.api.core.user.application.port.in.CreateUserByAdminUseCase;
 import com.auth.api.core.user.application.port.out.UserAuthenticationPersistencePort;
@@ -27,14 +29,18 @@ public class AdminUserBeanConfig {
             RolePersistencePort rolePersistencePort,
             HashPasswordUseCase hashPasswordUseCase,
             GenerateTemporaryPasswordUseCase generateTemporaryPasswordUseCase,
-            TransactionManager transactionManager
+            TransactionManager transactionManager,
+            EmailPort emailPort,
+            EmailTemplateUseCase emailTemplateUseCase
     ) {
         return new CreateUserByAdminService(
                 userAuthenticationPersistencePort,
                 rolePersistencePort,
                 hashPasswordUseCase,
                 generateTemporaryPasswordUseCase,
-                transactionManager
+                transactionManager,
+                emailPort,
+                emailTemplateUseCase
         );
     }
 }

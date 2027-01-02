@@ -15,6 +15,7 @@ class ThymeleafEmailTemplateServiceTest {
     private final ThymeleafEmailTemplateService service = new ThymeleafEmailTemplateService(
             engine(),
             "AuthKit",
+            "https://olimpo.example.com/",
             new TokenPolicy(Duration.ofDays(30), Duration.ofMinutes(7), 5, Duration.ofMinutes(15), Duration.ofSeconds(60))
     );
 
@@ -35,6 +36,15 @@ class ThymeleafEmailTemplateServiceTest {
     }
 
     @Test
+    void emailsShowTheLogoAndLinkToTheFront() {
+        String html = service.buildAccountCreatedEmail("Jane");
+        // A barra final do APP_FRONTEND_URL não duplica nos links
+        assertTrue(html.contains("https://olimpo.example.com/email/olimpo-logo.png"));
+        assertTrue(html.contains("https://olimpo.example.com/sign-in"));
+        assertFalse(html.contains("temporary password:"), "the password never goes by email");
+    }
+
+    @Test
     void passwordChangedEmailSaysEverySessionWasSignedOut() {
         assertTrue(service.buildPasswordChangedEmail("Jane").contains("every session was signed out"));
     }
@@ -47,7 +57,7 @@ class ThymeleafEmailTemplateServiceTest {
                 service.buildMfaEnabledEmail("Jane"),
                 service.buildMfaResetEmail("Jane"),
                 service.buildMfaSetupCodeEmail("Jane", "123456"),
-                service.buildAccountCreatedEmail("Jane", "123456"),
+                service.buildAccountCreatedEmail("Jane"),
                 service.buildNewLoginEmail("Jane", "Firefox", "1.2.3.4", "Jan 5, 2026 at 14:30 UTC"),
                 service.buildResetPasswordEmail("123456")
         );

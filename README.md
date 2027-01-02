@@ -290,6 +290,7 @@ Every value comes from environment variables (or `framework/env.properties`, imp
 | `APP_NAME` | Application name (API docs, emails) |
 | `APP_PORT` | HTTP port |
 | `CORS_ALLOWED_ORIGINS` | Comma-separated front-end origins allowed to call the API with cookies (e.g. `http://localhost:3000`) |
+| `APP_FRONTEND_URL` | Front-end address (e.g. `https://olimpo.example.com`). Emails load the logo from `/email/olimpo-logo.png` there and link to its sign-in page |
 | `COOKIE_DOMAIN` | Domain of the session and `XSRF-TOKEN` cookies. Empty = API host only; with `app.example.com` + `api.example.com` use `example.com` |
 | `EDGE_AUTH_SECRET` | Secret Cloudflare sends in the `X-Edge-Auth` header (Transform Rule). When it matches, the client IP comes from `CF-Connecting-IP`. Empty = off, the IP comes from the connection |
 | `APP_PROFILE` | Spring profile: `development` or `production` |

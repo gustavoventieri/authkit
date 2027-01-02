@@ -4,6 +4,9 @@ import com.auth.api.core.access.application.port.out.RolePersistencePort;
 import com.auth.api.core.access.domain.RoleDomain;
 import com.auth.api.core.auth.application.port.in.password.GenerateTemporaryPasswordUseCase;
 import com.auth.api.core.auth.application.port.in.password.HashPasswordUseCase;
+import com.auth.api.core.shared.email.EmailMessage;
+import com.auth.api.core.shared.email.EmailPort;
+import com.auth.api.core.shared.email.EmailTemplateUseCase;
 import com.auth.api.core.shared.exception.BusinessException;
 import com.auth.api.core.shared.transaction.TransactionManager;
 import com.auth.api.core.user.application.dto.CreatedUser;
@@ -28,19 +31,25 @@ public class CreateUserByAdminService implements CreateUserByAdminUseCase {
     private final HashPasswordUseCase hashPasswordUseCase;
     private final GenerateTemporaryPasswordUseCase generateTemporaryPasswordUseCase;
     private final TransactionManager transactionManager;
+    private final EmailPort emailPort;
+    private final EmailTemplateUseCase emailTemplateUseCase;
 
     public CreateUserByAdminService(
             UserAuthenticationPersistencePort userAuthenticationPersistencePort,
             RolePersistencePort rolePersistencePort,
             HashPasswordUseCase hashPasswordUseCase,
             GenerateTemporaryPasswordUseCase generateTemporaryPasswordUseCase,
-            TransactionManager transactionManager
+            TransactionManager transactionManager,
+            EmailPort emailPort,
+            EmailTemplateUseCase emailTemplateUseCase
     ) {
         this.userAuthenticationPersistencePort = userAuthenticationPersistencePort;
         this.rolePersistencePort = rolePersistencePort;
         this.hashPasswordUseCase = hashPasswordUseCase;
         this.generateTemporaryPasswordUseCase = generateTemporaryPasswordUseCase;
         this.transactionManager = transactionManager;
+        this.emailPort = emailPort;
+        this.emailTemplateUseCase = emailTemplateUseCase;
     }
 
     @Override
@@ -63,6 +72,12 @@ public class CreateUserByAdminService implements CreateUserByAdminUseCase {
         transactionManager.run(() -> userAuthenticationPersistencePort.save(user));
 
         log.warn("AUDIT user_created admin={} user={} role={}", adminUserId, user.id(), roleDomain.name());
+        // Só as instruções: a senha temporária vai pelo admin, nunca por e-mail. Envio em segundo plano
+        emailPort.send(new EmailMessage(
+                user.email(),
+                "Your account is ready",
+                emailTemplateUseCase.buildAccountCreatedEmail(user.name())
+        ));
         return new CreatedUser(user, temporaryPassword);
     }
 }

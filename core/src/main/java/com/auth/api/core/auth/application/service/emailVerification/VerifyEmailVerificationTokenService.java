@@ -82,7 +82,7 @@ public class VerifyEmailVerificationTokenService implements VerifyEmailVerificat
                 new EmailMessage(
                         verifiedUser.email(),
                         "Your account was created",
-                        emailTemplateUseCase.buildAccountCreatedEmail(verifiedUser.name(), otpCode)
+                        emailTemplateUseCase.buildAccountCreatedEmail(verifiedUser.name())
                 )
         );
 
